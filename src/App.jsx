@@ -49,6 +49,7 @@ const DepartmentPage = lazy(() => import('./admin/pages/DepartmentPage'))
 const AssessmentPage = lazy(() => import('./admin/pages/AssessmentPage'))
 const EventsPage = lazy(() => import('./admin/pages/EventsPage'))
 const RegistrationsPage = lazy(() => import('./admin/pages/RegistrationsPage'))
+const EventAttendancePage = lazy(() => import('./admin/pages/EventAttendancePage'))
 const ApplicationsPage = lazy(() => import('./admin/pages/ApplicationsPage'))
 const ReviewPage = lazy(() => import('./admin/pages/ReviewPage'))
 const ReviewTeamsPage = lazy(() => import('./admin/pages/ReviewTeamsPage'))
@@ -171,6 +172,12 @@ export default function App() {
             } />
             <Route path="registrations" element={
               <RoleGuard permission="events.registrations.manage"><RegistrationsPage /></RoleGuard>
+            } />
+            <Route path="registrations/attendance" element={
+              <RoleGuard permission="events.registrations.manage"><EventAttendancePage /></RoleGuard>
+            } />
+            <Route path="events/:id/check-in" element={
+              <RoleGuard permission="events.registrations.manage"><EventAttendancePage /></RoleGuard>
             } />
             <Route path="registrations/badges" element={
               <RoleGuard permission="events.registrations.manage"><BadgePrintPage source="registrations" /></RoleGuard>

@@ -13,7 +13,7 @@ const transporter = nodemailer.createTransport({
 
 export const isEmailConfigured = () => !!(process.env.SMTP_USER && process.env.SMTP_PASS)
 
-export async function sendEmail({ to, subject, html }) {
+export async function sendEmail({ to, subject, html, attachments }) {
   if (!isEmailConfigured()) {
     console.log(`[EMAIL SKIPPED] No SMTP configured. Would send to ${to}: ${subject}`)
     return { ok: true, skipped: true }
@@ -23,6 +23,7 @@ export async function sendEmail({ to, subject, html }) {
     to,
     subject,
     html,
+    attachments,
   })
   return { ok: true }
 }

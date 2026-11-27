@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { BadgeCheck, Check, ClipboardCheck, Download, Loader2, QrCode, X } from 'lucide-react'
+import { BadgeCheck, Check, ClipboardCheck, Download, Loader2, Mail, QrCode, ScanLine, X } from 'lucide-react'
 import { api, logActivity, read, run, supabase } from '../lib/db'
 import useAdminStore from '../store/adminStore'
 import useCounts from '../hooks/useCounts'
@@ -89,12 +89,15 @@ export default function RegistrationsPage() {
    */
   const setStatusFor = async (row, next) => {
     setWorking(w => ({ ...w, [row.id]: true }))
+    let action = next
 
     if (next === 'approved') {
-      const { ok, message } = await api('/api/approve/registration', { method: 'POST', body: { id: row.id } })
+      const { ok, data, message } = await api('/api/approve/registration', { method: 'POST', body: { id: row.id } })
       setWorking(w => ({ ...w, [row.id]: false }))
       if (!ok) { addToast(message, 'error'); return false }
-      addToast(`${row.full_name} approved. Their pass is on the way by email.`)
+      if (row.status === 'approved') action = data?.emailed ? 'resent_pass' : null
+      if (data?.emailed) addToast(`Entry pass emailed to ${row.full_name}.`)
+      else addToast('The pass was saved, but the email was not sent. You can resend it from this registration.', 'warning')
     } else {
       const { ok } = await run(
         supabase.from('event_registrations').update({ status: next }).eq('id', row.id),
@@ -104,7 +107,7 @@ export default function RegistrationsPage() {
       if (!ok) return false
     }
 
-    logActivity(next, 'event_registrations', row.id, { name: row.full_name })
+    if (action) logActivity(action, 'event_registrations', row.id, { name: row.full_name })
     await load()
     refreshCounts()
     return true
@@ -127,10 +130,12 @@ export default function RegistrationsPage() {
     }
 
     let done = 0
+    let notEmailed = 0
     for (const row of pending) {
       if (action === 'approve') {
-        const { ok } = await api('/api/approve/registration', { method: 'POST', body: { id: row.id } })
+        const { ok, data } = await api('/api/approve/registration', { method: 'POST', body: { id: row.id } })
         if (ok) done += 1
+        if (ok && !data?.emailed) notEmailed += 1
       } else {
         const { error } = await supabase.from('event_registrations').update({ status: 'rejected' }).eq('id', row.id)
         if (!error) done += 1
@@ -140,6 +145,7 @@ export default function RegistrationsPage() {
     const verb = action === 'approve' ? 'approved' : 'rejected'
     if (done === pending.length) addToast(`${done} ${done === 1 ? 'person' : 'people'} ${verb}.`)
     else addToast(`${done} of ${pending.length} ${verb}. The rest failed — try them individually.`, 'warning')
+    if (notEmailed) addToast(`${notEmailed} pass email(s) were not sent. Open an approved registration to resend.`, 'warning')
 
     setBulk(null)
     await load()
@@ -219,6 +225,7 @@ export default function RegistrationsPage() {
         description="Approving a registration emails the person their entry pass. Open a row to read what they submitted."
         actions={
           <>
+            <Button icon={ScanLine} onClick={() => navigate(eventId === 'all' ? '/admin/registrations/attendance' : `/admin/events/${eventId}/check-in`)}>Attendance</Button>
             <ExportMenu
               filename={`registrations-${status}-${new Date().toISOString().slice(0, 10)}`}
               title="Event registrations"
@@ -387,8 +394,11 @@ function RegistrationDrawer({ registration, onClose, onStatus, onShowPass, busy 
       footer={
         r && (
           <>
-            {r.status === 'approved' && r.qr_code && (
-              <Button icon={QrCode} onClick={() => onShowPass(r)}>Entry pass</Button>
+            {r.status === 'approved' && (
+              <>
+                {r.qr_code && <Button icon={QrCode} onClick={() => onShowPass(r)}>Entry pass</Button>}
+                <Button icon={Mail} busy={busy} busyLabel="Sending…" onClick={() => onStatus(r, 'approved')}>Resend pass</Button>
+              </>
             )}
             {r.status === 'pending' && (
               <>

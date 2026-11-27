@@ -1,9 +1,32 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { CalendarCheck, MapPin } from 'lucide-react'
+import { CalendarCheck, Download, MapPin, QrCode } from 'lucide-react'
 import { formatDay, localized, portalRpc } from '../lib/portal'
 
 const STATUS_TONE = { approved: 'good', pending: 'warn', rejected: 'bad', cancelled: 'plain' }
+
+function EntryPass({ eventId, title }) {
+  const { t, i18n } = useTranslation('portal')
+  const [pass, setPass] = useState(undefined)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let active = true
+    portalRpc('portal_event_pass', { p_event_id: eventId }).then(({ data }) => {
+      if (active) setPass(data?.qr_code ? data : null)
+    })
+    return () => { active = false }
+  }, [eventId, attempt])
+  if (pass === undefined) return <p className="text-sm portal-muted" role="status">{t('loading')}</p>
+  if (!pass) return <div className="text-sm portal-muted" role="status">{t('events.passUnavailable')} <button type="button" className="underline" onClick={() => { setPass(undefined); setAttempt(n => n + 1) }}>{t('events.retry')}</button></div>
+  return (
+    <div className="space-y-2">
+      {pass.checked_in_at && <p className="portal-badge good">{t('events.present', { time: formatDay(pass.checked_in_at, i18n.language, true) })}</p>}
+      <img src={pass.qr_code} width="256" height="256" className="max-w-full h-auto bg-white" alt={t('events.passAlt', { title })} />
+      <p className="text-sm portal-muted">{t('events.passHint')}</p>
+      <a className="portal-btn" href={pass.qr_code} download={`afaq-event-${eventId}-pass.png`}><Download size={15} /> {t('events.savePass')}</a>
+    </div>
+  )
+}
 
 export default function PortalEvents() {
   const { t, i18n } = useTranslation('portal')
@@ -11,9 +34,18 @@ export default function PortalEvents() {
   const [events, setEvents] = useState(null)
   const [busy, setBusy] = useState(null)
   const [message, setMessage] = useState(null)
+  const [openPass, setOpenPass] = useState(null)
+  const [loadError, setLoadError] = useState(false)
 
-  const load = useCallback(() => portalRpc('portal_events').then(({ data }) => setEvents(data || [])), [])
-  useEffect(() => { load() }, [load])
+  const load = useCallback(() => portalRpc('portal_events').then(({ data, error }) => {
+    setLoadError(!!error)
+    if (!error) setEvents(data || [])
+  }), [])
+  useEffect(() => {
+    load()
+    window.addEventListener('focus', load)
+    return () => window.removeEventListener('focus', load)
+  }, [load])
 
   const register = async event => {
     setBusy(event.id)
@@ -52,6 +84,14 @@ export default function PortalEvents() {
           {localized(e, 'description', lang) && (
             <p className="text-sm mt-2 line-clamp-3 portal-muted">{localized(e, 'description', lang)}</p>
           )}
+          {e.registration_status === 'approved' && (
+            <div className="mt-3 space-y-3">
+              <button type="button" className="portal-btn" aria-expanded={openPass === e.id} onClick={() => setOpenPass(openPass === e.id ? null : e.id)}>
+                <QrCode size={16} /> {t(openPass === e.id ? 'events.hidePass' : 'events.showPass')}
+              </button>
+              {openPass === e.id && <EntryPass eventId={e.id} title={localized(e, 'title', lang)} />}
+            </div>
+          )}
           {isUpcoming && !e.registration_status && (
             <div className="mt-3">
               {e.is_full ? <span className="portal-badge plain">{t('events.full')}</span>
@@ -68,6 +108,7 @@ export default function PortalEvents() {
     )
   }
 
+  if (loadError) return <div className="portal-alert error" role="alert">{t('events.loadError')} <button type="button" className="underline" onClick={load}>{t('events.retry')}</button></div>
   if (!events) return <p className="text-sm portal-muted">{t('loading')}</p>
 
   return (

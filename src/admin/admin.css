@@ -1061,6 +1061,13 @@ select.adm-input {
   body.adm-print-mode > .adm-print-root {
     display: block !important;
   }
+  .adm-attendance-paper { color: #000; font: 11pt sans-serif; }
+  .adm-attendance-paper h1 { font-size: 18pt; font-weight: bold; }
+  .adm-attendance-paper table { width: 100%; border-collapse: collapse; margin-top: 4mm; }
+  .adm-attendance-paper thead { display: table-header-group; }
+  .adm-attendance-paper tr { break-inside: avoid; }
+  .adm-attendance-paper :is(th, td) { border: 1px solid #777; text-align: left; padding: 2mm 3mm; }
+  .adm-paper-check { display: inline-block; border: 1px solid #222; width: 5mm; height: 5mm; line-height: 5mm; vertical-align: middle; text-align: center; }
 }
 
 /* Printed sheets set their own type through --print-font. The console's

@@ -241,6 +241,15 @@
     "register": "S'inscrire",
     "full": "Complet",
     "closed": "Inscriptions fermées",
+    "showPass": "Afficher mon billet",
+    "hidePass": "Masquer mon billet",
+    "passAlt": "Code QR d’entrée pour {{title}}",
+    "passHint": "Présentez ce code à l’entrée. Vous pouvez l’enregistrer pour y accéder hors ligne.",
+    "savePass": "Enregistrer le code QR",
+    "present": "Présence confirmée · {{time}}",
+    "passUnavailable": "Impossible de charger votre billet. Si le problème persiste, contactez l’équipe de l’événement.",
+    "loadError": "Impossible de charger vos événements.",
+    "retry": "Réessayer",
     "status": {
       "pending": "Inscrit · en attente de validation",
       "approved": "Confirmé",
@@ -248,7 +257,7 @@
       "cancelled": "Annulé"
     },
     "result": {
-      "ok": "Vous êtes inscrit. L'équipe confirmera votre place.",
+      "ok": "Inscription envoyée. Une fois votre place confirmée, votre billet QR vous sera envoyé par e-mail et sera disponible ici.",
       "duplicate": "Vous êtes déjà inscrit à cet événement.",
       "full": "Désolé, cet événement est complet.",
       "closed": "Les inscriptions à cet événement sont fermées.",

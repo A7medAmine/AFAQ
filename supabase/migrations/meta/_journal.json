@@ -337,6 +337,13 @@
       "when": 1794953509668,
       "tag": "0047_remove_old_campus_problems",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1795821518484,
+      "tag": "0048_event_attendance",
+      "breakpoints": true
     }
   ]
 }

@@ -93,7 +93,8 @@ CREATE POLICY "public_select_published_events" ON events
 
 DROP POLICY IF EXISTS "admin_all_event_registrations" ON event_registrations;
 CREATE POLICY "admin_all_event_registrations" ON event_registrations
-  FOR ALL USING (has_role('event_manager'));
+  FOR ALL TO authenticated USING ((SELECT public.can_manage_event_registrations()))
+  WITH CHECK ((SELECT public.can_manage_event_registrations()));
 
 -- No public INSERT: sign-ups go through /api/register/* (service role), which
 -- enforces capacity and duplicate rules. See migration 0018.

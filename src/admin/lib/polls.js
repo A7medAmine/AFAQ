@@ -1,4 +1,4 @@
-import { read, supabase } from './db'
+import { read, readAll, supabase } from './db'
 
 export const POLL_STATUSES = [
   { value: 'draft', label: 'Drafts' },
@@ -155,18 +155,6 @@ export function prepareQuestions(questions) {
   })
   if (!questions.length) return { errors: { _poll: 'Add at least one question.' } }
   return Object.keys(errors).length ? { errors } : { payload }
-}
-
-/** Every row of a query, past PostgREST's 1000-row page. */
-async function readAll(build) {
-  const rows = []
-  const size = 1000
-  for (let from = 0; ; from += size) {
-    const res = await read(build().range(from, from + size - 1))
-    if (!res.ok) return res
-    rows.push(...res.data)
-    if (res.data.length < size) return { ok: true, data: rows }
-  }
 }
 
 export async function loadResponses(pollId) {

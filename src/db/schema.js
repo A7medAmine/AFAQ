@@ -70,10 +70,20 @@ export const eventRegistrations = pgTable('event_registrations', {
   status: text().default('pending'),
   agreedToPolicies: boolean('agreed_to_policies').default(false),
   qrCode: text('qr_code'),
+  // Older passes have no token and keep their already-issued QR format.
+  passToken: uuid('pass_token').defaultRandom().unique(),
   // The club member who registered, when known (portal sign-ups, or matched
   // by email). Public registrations from non-members leave it null.
   memberId: bigint('member_id', { mode: 'number' }).references(() => members.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
+})
+
+// Both a door scan and a paper-roster mark refer to the same registration.
+export const eventAttendance = pgTable('event_attendance', {
+  registrationId: bigint('registration_id', { mode: 'number' }).primaryKey().references(() => eventRegistrations.id, { onDelete: 'cascade' }),
+  checkedInAt: timestamp('checked_in_at', { withTimezone: true }).notNull().defaultNow(),
+  checkedInBy: uuid('checked_in_by').notNull(),
+  source: text().notNull(),
 })
 
 export const membershipApplications = pgTable('membership_applications', {

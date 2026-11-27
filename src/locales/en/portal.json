@@ -242,6 +242,15 @@
     "register": "Register",
     "full": "Full",
     "closed": "Registration closed",
+    "showPass": "Show entry pass",
+    "hidePass": "Hide entry pass",
+    "passAlt": "Entry QR code for {{title}}",
+    "passHint": "Show this code at the entrance. You can save a copy for offline use.",
+    "savePass": "Save QR code",
+    "present": "Checked in · {{time}}",
+    "passUnavailable": "Your pass could not be loaded. If it is still missing, ask the event team.",
+    "loadError": "Your events could not be loaded.",
+    "retry": "Try again",
     "status": {
       "pending": "Registered · awaiting approval",
       "approved": "Confirmed",
@@ -249,7 +258,7 @@
       "cancelled": "Cancelled"
     },
     "result": {
-      "ok": "You are registered. The team will confirm your place.",
+      "ok": "Registration submitted. Once approved, your QR pass will be emailed to you and available here.",
       "duplicate": "You are already registered for this event.",
       "full": "Sorry, this event is full.",
       "closed": "Registration for this event has closed.",

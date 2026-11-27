@@ -6,7 +6,6 @@ import fs from 'fs'
 import { fileURLToPath } from 'url'
 import { createClient } from '@supabase/supabase-js'
 import axios from 'axios'
-import QRCodeLib from 'qrcode'
 import rateLimit from 'express-rate-limit'
 import ws from 'ws'
 import aiRoutes from './server/routes/ai.js'
@@ -21,7 +20,8 @@ import pollsRoutes, { pollPreviewHtml } from './server/routes/polls.js'
 import portalRoutes from './server/routes/portal.js'
 import seoRoutes from './server/routes/seo.js'
 import { sendEmail } from './server/services/mailer.js'
-import { TOP_ROLES } from './server/middleware/auth.js'
+import { entryPassEmail, entryPassImage } from './server/services/eventPass.js'
+import { requirePermission, TOP_ROLES } from './server/middleware/auth.js'
 import { undeliverableEmailError } from './server/services/emailCheck.js'
 import { isValidInstagram, normalizeInstagram } from './src/lib/instagram.js'
 import { normalizePhone, normalizeStudentId } from './src/lib/contactFormats.js'
@@ -656,7 +656,7 @@ app.post("/api/register/membership", async (req, res) => {
 app.post(
   "/api/approve/registration",
   requireAuth,
-  requireRole("super_admin", "event_manager"),
+  requirePermission("events.registrations.manage", "event_manager"),
   async (req, res) => {
     const { id } = req.body;
     if (!id) return res.status(400).json({ error: "Missing id" });
@@ -671,67 +671,28 @@ app.post(
       return res.status(404).json({ error: "Registration not found" });
     }
 
-    const payload = JSON.stringify({
-      id: reg.id,
-      event: reg.event?.title_en || "",
-      name: reg.full_name,
-      email: reg.email,
-    });
-    const qrDataUrl = await QRCodeLib.toDataURL(payload, {
-      width: 300,
-      margin: 2,
-    });
-
-    const { error: updateErr } = await supabaseAdmin
-      .from("event_registrations")
-      .update({ status: "approved", qr_code: qrDataUrl })
-      .eq("id", id);
-    if (updateErr) {
-      console.error("Update registration error:", updateErr);
-      return res.status(500).json({ error: "Failed to approve registration" });
+    if (!["pending", "approved"].includes(reg.status)) {
+      return res.status(409).json({ error: "This registration is no longer eligible for a pass." });
     }
 
-    const eventTitle = reg.event ? reg.event.title_en || "" : "";
-    const eventDate = reg.event?.date
-      ? new Date(reg.event.date + "T00:00:00").toLocaleDateString()
-      : "";
-    const safeName = escapeHtml(reg.full_name);
-    const safeEvent = escapeHtml(eventTitle);
-    const safeDate = escapeHtml(eventDate);
+    const image = await entryPassImage(reg);
+    if (reg.status !== "approved" || reg.qr_code !== image) {
+      const { data: saved, error } = await supabaseAdmin.from("event_registrations")
+        .update({ status: "approved", qr_code: image }).eq("id", id).eq("status", reg.status)
+        .select("id").maybeSingle();
+      if (error) return res.status(500).json({ error: "Failed to save the entry pass." });
+      if (!saved) return res.status(409).json({ error: "The registration changed. Refresh and try again." });
+    }
 
-    await sendEmail({
-      to: reg.email,
-      subject: `Registration Approved — ${safeEvent}`,
-      html: `
-      <div style="font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto;">
-        <div style="background: #0F172A; padding: 24px; text-align: center;">
-          <h1 style="color: #fff; margin: 0; font-size: 22px;">AFAQ Scientific Club</h1>
-        </div>
-        <div style="padding: 32px 24px; background: #f8fafc;">
-          <h2 style="margin: 0 0 8px;">Congratulations ${safeName}!</h2>
-          <p style="color: #475569; font-size: 15px; line-height: 1.6;">
-            Your registration for <strong>${safeEvent}</strong> has been <strong>approved</strong>.
-            ${
-              safeDate
-                ? `The event takes place on <strong>${safeDate}</strong>.`
-                : ""
-            }
-          </p>
-          <p style="color: #475569; font-size: 15px; line-height: 1.6;">
-            Your QR code is attached below. Please present it at the entrance.
-          </p>
-          <div style="text-align: center; margin: 20px 0;">
-            <img src="${qrDataUrl}" alt="QR Code" style="width: 180px; height: 180px; border-radius: 12px;" />
-          </div>
-          <p style="color: #94a3b8; font-size: 13px; margin-top: 24px;">
-            Best regards,<br/>AFAQ Scientific Club Team
-          </p>
-        </div>
-      </div>
-    `,
-    });
-
-    res.json({ ok: true });
+    // Persist first: even if SMTP is down, the member can open the pass and
+    // staff can resend the same image later without issuing a second ticket.
+    try {
+      const delivery = await sendEmail(entryPassEmail(reg, image));
+      res.json({ ok: true, emailed: !delivery.skipped });
+    } catch (err) {
+      console.error("Entry pass email error:", err.message);
+      res.json({ ok: true, emailed: false });
+    }
   }
 );
 

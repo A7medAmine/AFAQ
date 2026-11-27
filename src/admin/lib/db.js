@@ -83,6 +83,19 @@ export async function read(builder) {
   }
 }
 
+/** Read a whole ordered list, including rows beyond PostgREST's page limit. */
+export async function readAll(build) {
+  const rows = []
+  const size = 1000
+  for (;;) {
+    const from = rows.length
+    const res = await read(build().range(from, from + size - 1))
+    if (!res.ok) return res
+    rows.push(...res.data)
+    if (!res.data.length || (res.count ? rows.length >= res.count : res.data.length < size)) return { ok: true, data: rows }
+  }
+}
+
 /** Count-only read, for the status rail. */
 export function countOf(table, apply) {
   const q = supabase.from(table).select('*', { count: 'exact', head: true })

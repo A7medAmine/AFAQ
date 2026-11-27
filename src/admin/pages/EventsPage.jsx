@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  BadgeCheck, CalendarClock, CalendarPlus, Copy, Eye, EyeOff, ImageOff, Loader2, Pencil, Send, ToggleLeft, ToggleRight, Trash2, Upload, Users,
+  BadgeCheck, CalendarClock, CalendarPlus, Copy, Eye, EyeOff, ImageOff, Loader2, Pencil, ScanLine, Send, ToggleLeft, ToggleRight, Trash2, Upload, Users,
 } from 'lucide-react'
 import { deleteUploadedFile, logActivity, read, run, supabase, uploadFile } from '../lib/db'
 import useAdminStore from '../store/adminStore'
@@ -52,7 +52,7 @@ export default function EventsPage() {
   const [emailing, setEmailing] = useState(null)
   const role = useAdminStore(s => s.role())
   const canEmail = hasPermission(role, 'email.send')
-  const canBadges = hasPermission(role, 'events.registrations.manage')
+  const canManageRegistrations = hasPermission(role, 'events.registrations.manage')
   const navigate = useNavigate()
   const [pendingDelete, setPendingDelete] = useState(null)
   const [working, setWorking] = useState({})
@@ -243,8 +243,11 @@ export default function EventsPage() {
             {canEmail && (
               <IconButton icon={Send} label="Email members" onClick={() => setEmailing(event)} />
             )}
-            {canBadges && (
-              <IconButton icon={BadgeCheck} label="Print badges" onClick={() => navigate(`/admin/registrations/badges?event=${event.id}`)} />
+            {canManageRegistrations && (
+              <>
+                <IconButton icon={ScanLine} label="Event attendance" onClick={() => navigate(`/admin/events/${event.id}/check-in`)} />
+                <IconButton icon={BadgeCheck} label="Print badges" onClick={() => navigate(`/admin/registrations/badges?event=${event.id}`)} />
+              </>
             )}
             <IconButton icon={Copy} label="Duplicate" onClick={() => duplicate(event)} />
             <IconButton icon={Pencil} label="Edit" onClick={() => setEditor({ event })} />
@@ -253,7 +256,7 @@ export default function EventsPage() {
         )
       },
     },
-  ], [seats, working, canEmail, canBadges]) // eslint-disable-line react-hooks/exhaustive-deps
+  ], [seats, working, canEmail, canManageRegistrations]) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div>

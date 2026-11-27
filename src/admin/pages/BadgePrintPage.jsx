@@ -4,6 +4,7 @@ import { BadgeCheck } from 'lucide-react'
 import { read, supabase } from '../lib/db'
 import { memberRoleLine } from '../lib/hr'
 import { formatDate } from '../lib/format'
+import { eventPassPayload } from '../../lib/eventPass'
 import {
   BADGE_SIZES, PAPERS, PIXEL_FONT, PRINT_FONT, brandMark, cellPosition, clamp, initials, isLight, marginGrid,
   mirroredSlot, orientPaper, paginate, repeat, usePrintSettings,
@@ -94,11 +95,6 @@ const FLIPS = [
   { value: 'short', label: 'Short edge' },
 ]
 
-/** Same JSON the server puts in a registration's entry-pass QR, so the badge scans at check-in. */
-function entryPayload(reg) {
-  return JSON.stringify({ id: reg.id, event: reg.event?.title_en || '', name: reg.full_name, email: reg.email })
-}
-
 /** Both sources become the same shape so the badge doesn't care where people came from. */
 function fromMember(m) {
   return {
@@ -119,13 +115,13 @@ function fromRegistration(r) {
     line: [r.department, r.study_year].filter(Boolean).join(' · '),
     lineLabel: 'Department',
     photo: '',
-    qr: entryPayload(r),
+    qr: eventPassPayload(r),
     event: r.event?.title_en || '',
     date: r.event?.date || '',
   }
 }
 
-const REGISTRATION_FIELDS = 'id, full_name, email, department, study_year, status, event:events(id, title_en, date)'
+const REGISTRATION_FIELDS = 'id, full_name, email, pass_token, department, study_year, status, event:events(id, title_en, date)'
 
 /** Which registrations of an event get a badge. Cancelled and rejected never do. */
 const INCLUDE = [
