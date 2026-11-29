@@ -2,17 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  ArrowLeftRight, Boxes, Clapperboard, Frame, Building2, HeartHandshake, Trophy, Crown, ListChecks, Brain, Calendar, CircuitBoard, GraduationCap, ClipboardCheck, ClipboardList, CornerDownLeft, Gauge, IdCard, Images, Inbox,
-  Link2, Loader2, Mail, Megaphone, BellRing, Network, QrCode, ScrollText, Search, Send, Shield, SlidersHorizontal, UserCheck, Vote, Wallet,
+  Calendar, ClipboardCheck, CornerDownLeft, Loader2, Mail, Megaphone, Pin, Search, UserCheck,
+  IdCard, CircuitBoard, GraduationCap,
 } from 'lucide-react'
 import useAdminStore from '../../store/adminStore'
 import { hasPermission, navItemsFor, extraPermissions } from '../../lib/permissions'
+import { navIconFor } from '../../lib/navIcons'
 import { supabase } from '../../lib/db'
-
-const ICONS = {
-  GraduationCap, Gauge, BellRing, Calendar, ClipboardCheck, UserCheck, IdCard, Mail, Building2, HeartHandshake, Trophy,
-  CircuitBoard, Clapperboard, Frame, Images, Megaphone, Boxes, ArrowLeftRight, Crown, ListChecks, Shield, Brain, ScrollText, SlidersHorizontal, Wallet, Send, Inbox, Network, Link2, QrCode, ClipboardList, Vote,
-}
 
 /**
  * Records searchable from the palette. Each one names the column people
@@ -77,6 +73,7 @@ const SOURCES = [
 export default function CommandPalette() {
   const open = useAdminStore(s => s.paletteOpen)
   const setOpen = useAdminStore(s => s.setPalette)
+  const setPinTabsOpen = useAdminStore(s => s.setPinTabsOpen)
   const role = useAdminStore(s => s.role())
   const headsDepartment = useAdminStore(s => s.headsDepartment())
   const navigate = useNavigate()
@@ -89,18 +86,30 @@ export default function CommandPalette() {
 
   const destinations = useMemo(() => {
     const term = query.trim().toLowerCase()
-    return navItemsFor(role, extraPermissions({ headsDepartment }))
+    const nav = navItemsFor(role, extraPermissions({ headsDepartment }))
       .filter(item => !term || item.label.toLowerCase().includes(term))
       .map(item => ({
         key: `nav:${item.path}`,
         kind: 'destination',
         group: 'Go to',
-        icon: ICONS[item.icon] || Gauge,
+        icon: navIconFor(item.icon),
         title: item.label,
         subtitle: null,
         to: item.path,
       }))
-  }, [query, role, headsDepartment])
+    if (!term || 'customize pinned tabs'.includes(term)) {
+      nav.push({
+        key: 'action:pin-tabs',
+        kind: 'action',
+        group: 'Actions',
+        icon: Pin,
+        title: 'Customize pinned tabs',
+        subtitle: 'Pin and order your favorite sidebar tabs',
+        onSelect: () => setPinTabsOpen(true),
+      })
+    }
+    return nav
+  }, [query, role, headsDepartment, setPinTabsOpen])
 
   // Global shortcut. Registered once, works from anywhere in the console.
   useEffect(() => {
@@ -176,7 +185,8 @@ export default function CommandPalette() {
   const choose = useCallback(item => {
     if (!item) return
     setOpen(false)
-    navigate(item.to)
+    if (item.onSelect) item.onSelect()
+    else navigate(item.to)
   }, [navigate, setOpen])
 
   const onKeyDown = event => {

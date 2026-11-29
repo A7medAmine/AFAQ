@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import TopNav from './TopNav'
 import CommandPalette from './CommandPalette'
+import PinTabsModal from './PinTabsModal'
 import ToastContainer from '../ui/ToastContainer'
 import useAdminStore from '../../store/adminStore'
 import '../../admin.css'
@@ -37,6 +38,7 @@ export default function AdminLayout({ children }) {
       </div>
 
       <CommandPalette />
+      <PinTabsModal />
       <ToastContainer />
     </div>
   )

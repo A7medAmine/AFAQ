@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  ExternalLink, LogOut, Menu, Monitor, Moon, Search, SlidersHorizontal, Sun,
+  ExternalLink, LogOut, Menu, Monitor, Moon, Pin, Search, SlidersHorizontal, Sun,
 } from 'lucide-react'
 import useAdminStore from '../../store/adminStore'
 import { navItemForPath } from '../../lib/permissions'
@@ -37,6 +37,7 @@ function ThemeToggle() {
 function UserMenu() {
   const profile = useAdminStore(s => s.adminProfile)
   const logout = useAdminStore(s => s.logout)
+  const setPinTabsOpen = useAdminStore(s => s.setPinTabsOpen)
   const isSuperAdmin = useAdminStore(s => s.isSuperAdmin())
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
@@ -117,6 +118,15 @@ function UserMenu() {
               </p>
             </div>
 
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => { setOpen(false); setPinTabsOpen(true) }}
+              className="adm-nav-link w-full"
+              style={{ height: 36 }}
+            >
+              <Pin size={16} /> Pinned tabs
+            </button>
             {isSuperAdmin && (
               <Link
                 to="/admin/settings"
@@ -150,8 +160,11 @@ function UserMenu() {
 export default function TopNav() {
   const setMobileNav = useAdminStore(s => s.setMobileNav)
   const setPalette = useAdminStore(s => s.setPalette)
+  const pinnedTabs = useAdminStore(s => s.pinnedTabs)
+  const togglePinTab = useAdminStore(s => s.togglePinTab)
   const { pathname } = useLocation()
   const current = navItemForPath(pathname)
+  const isPinned = Boolean(current && pinnedTabs.includes(current.path))
 
   const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform || '')
 
@@ -175,9 +188,29 @@ export default function TopNav() {
       </button>
 
       {/* Where you are, stated plainly. */}
-      <p className="text-sm font-semibold adm-truncate" style={{ color: 'var(--adm-silk)' }}>
-        {current?.label || 'Console'}
-      </p>
+      <div className="flex items-center gap-1.5 min-w-0">
+        <p className="text-sm font-semibold adm-truncate" style={{ color: 'var(--adm-silk)' }}>
+          {current?.label || 'Console'}
+        </p>
+        {current && (
+          <button
+            type="button"
+            onClick={() => togglePinTab(current.path)}
+            className="adm-icon-btn shrink-0"
+            style={{
+              width: 28,
+              height: 28,
+              color: isPinned ? 'var(--adm-signal)' : 'var(--adm-silk-faint)',
+              background: isPinned ? 'var(--adm-signal-wash)' : 'transparent',
+            }}
+            aria-label={isPinned ? `Unpin ${current.label}` : `Pin ${current.label}`}
+            aria-pressed={isPinned}
+            title={isPinned ? 'Unpin tab from sidebar' : 'Pin tab to sidebar'}
+          >
+            <Pin size={14} style={{ transform: isPinned ? 'none' : 'rotate(45deg)' }} />
+          </button>
+        )}
+      </div>
 
       <div className="flex items-center gap-1.5 ml-auto shrink-0">
         <button

@@ -33,7 +33,7 @@ export default function SearchPicker({
   label, placeholder, options, value, onChange,
   getKey, getCode, getSearchText, renderOption, renderSelected,
   isDisabled = () => null, onRejected, onFreeText, freeTextLabel,
-  emptyText = 'No matches.', limit = 8, autoFocus,
+  emptyText = 'No matches.', limit = 8, autoFocus, required = false,
 }) {
   const id = useId()
   const inputRef = useRef(null)
@@ -95,7 +95,12 @@ export default function SearchPicker({
   if (value) {
     return (
       <div>
-        {label && <span className="adm-label">{label}</span>}
+        {label && (
+          <span className="adm-label">
+            {label}
+            {required && <span style={{ color: 'var(--adm-fault)' }} aria-hidden="true"> *</span>}
+          </span>
+        )}
         <div className="adm-picker-selected">
           <div className="min-w-0 flex-1">{(renderSelected || renderOption)(value)}</div>
           <button type="button" className="adm-picker-clear" aria-label={`Clear ${label || 'selection'}`}
@@ -109,7 +114,12 @@ export default function SearchPicker({
 
   return (
     <div>
-      {label && <label className="adm-label" htmlFor={id}>{label}</label>}
+      {label && (
+        <label className="adm-label" htmlFor={id}>
+          {label}
+          {required && <span style={{ color: 'var(--adm-fault)' }} aria-hidden="true"> *</span>}
+        </label>
+      )}
       <div className="flex items-start gap-2">
         <div className="adm-picker flex-1">
           <Search size={15} className="adm-picker-icon" aria-hidden="true" />

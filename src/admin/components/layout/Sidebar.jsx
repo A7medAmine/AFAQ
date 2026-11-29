@@ -1,17 +1,11 @@
 import { NavLink, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
-  ArrowLeftRight, Boxes, Clapperboard, Frame, Building2, HeartHandshake, Trophy, ChevronDown, Crown, ListChecks, Brain, Calendar, CircuitBoard, GraduationCap, ClipboardCheck, ClipboardList, Gauge, IdCard, Images, Inbox, Link2, Mail, Megaphone, BellRing, Network, QrCode,
-  PanelLeftClose, PanelLeftOpen, ScrollText, Send, Shield, SlidersHorizontal, UserCheck, Vote, Wallet, X,
+  ChevronDown, PanelLeftClose, PanelLeftOpen, Pin, PinOff, SlidersHorizontal, X,
 } from 'lucide-react'
 import useAdminStore from '../../store/adminStore'
 import { NAV_GROUPS, navItemForPath, navItemsFor, extraPermissions } from '../../lib/permissions'
-
-const ICONS = {
-  GraduationCap, Gauge, BellRing, Calendar, ClipboardCheck, UserCheck, IdCard, Mail, Building2, HeartHandshake, Trophy,
-  CircuitBoard, Clapperboard, Frame, Images, Megaphone, Boxes, ArrowLeftRight, Crown, ListChecks,
-  Shield, Brain, ScrollText, SlidersHorizontal, Wallet, Send, Inbox, Network, Link2, QrCode, ClipboardList, Vote,
-}
+import { navIconFor } from '../../lib/navIcons'
 
 /** Queues surface as a count on the nav item that clears them. */
 const BADGE_KEY = {
@@ -21,16 +15,20 @@ const BADGE_KEY = {
   '/admin/borrowing': 'overdueBorrows',
 }
 
-function NavItem({ item, expanded, badge, onNavigate }) {
-  const Icon = ICONS[item.icon] || Gauge
+function NavItem({ item, expanded, badge, pinned, onTogglePin, onNavigate }) {
+  const Icon = navIconFor(item.icon)
   return (
-    <li>
+    <li className="group relative flex items-center">
       <NavLink
         to={item.path}
         end={item.end}
         onClick={onNavigate}
-        className="adm-nav-link"
-        style={{ justifyContent: expanded ? 'flex-start' : 'center', paddingInline: expanded ? 12 : 0 }}
+        className="adm-nav-link flex-1 min-w-0"
+        style={{
+          justifyContent: expanded ? 'flex-start' : 'center',
+          paddingInline: expanded ? 12 : 0,
+          paddingRight: expanded && onTogglePin ? 34 : expanded ? 12 : 0,
+        }}
         title={expanded ? undefined : item.label}
       >
         <span className="relative shrink-0 flex">
@@ -52,6 +50,26 @@ function NavItem({ item, expanded, badge, onNavigate }) {
         )}
         {!expanded && <span className="sr-only">{item.label}</span>}
       </NavLink>
+
+      {expanded && onTogglePin && (
+        <button
+          type="button"
+          onClick={() => onTogglePin(item.path)}
+          className={`adm-icon-btn absolute right-1.5 transition-opacity ${
+            pinned ? 'opacity-70 group-hover:opacity-100' : 'opacity-0 group-hover:opacity-100 focus:opacity-100'
+          }`}
+          style={{
+            width: 26,
+            height: 26,
+            color: pinned ? 'var(--adm-signal)' : 'var(--adm-silk-faint)',
+          }}
+          aria-label={pinned ? `Unpin ${item.label}` : `Pin ${item.label}`}
+          aria-pressed={pinned}
+          title={pinned ? 'Unpin tab' : 'Pin tab'}
+        >
+          {pinned ? <PinOff size={13} /> : <Pin size={13} />}
+        </button>
+      )}
     </li>
   )
 }
@@ -73,46 +91,80 @@ function NavList({ expanded, onNavigate }) {
   const counts = useAdminStore(s => s.counts)
   const closedGroups = useAdminStore(s => s.closedNavGroups)
   const toggleGroup = useAdminStore(s => s.toggleNavGroup)
+  const pinnedTabs = useAdminStore(s => s.pinnedTabs)
+  const togglePinTab = useAdminStore(s => s.togglePinTab)
+  const setPinTabsOpen = useAdminStore(s => s.setPinTabsOpen)
   const { pathname } = useLocation()
   const items = navItemsFor(role, extraPermissions({ headsDepartment }))
   // The band holding the current screen never folds away under you.
   const activeGroup = navItemForPath(pathname)?.group
   const badgeFor = item => counts[BADGE_KEY[item.path]] || 0
 
-  const bands = NAV_GROUPS
+  const byPath = new Map(items.map(item => [item.path, item]))
+  const pinnedSet = new Set(pinnedTabs)
+  const pinnedItems = pinnedTabs.map(path => byPath.get(path)).filter(Boolean)
+  const hasActivePinned = pinnedItems.some(item => (item.end ? pathname === item.path : pathname.startsWith(item.path)))
+
+  const baseBands = NAV_GROUPS
     .map(group => ({ ...group, items: items.filter(item => item.group === group.id) }))
     .filter(group => group.items.length)
+
+  const homeBand = baseBands.find(g => g.id === 'home')
+  const otherBands = baseBands.filter(g => g.id !== 'home')
+  const pinnedBand = pinnedItems.length > 0 ? { id: 'pinned', label: 'Pinned', items: pinnedItems } : null
+
+  const bands = [
+    ...(homeBand ? [homeBand] : []),
+    ...(pinnedBand ? [pinnedBand] : []),
+    ...otherBands,
+  ]
 
   return (
     <nav className="flex-1 adm-scroll overflow-y-auto px-3 py-3">
       {bands.map((group, index) => {
+        const isPinnedBand = group.id === 'pinned'
+        const isCurrentGroup = isPinnedBand ? hasActivePinned : group.id === activeGroup
         const foldable = expanded && group.label
-        const open = !foldable || group.id === activeGroup || !closedGroups.includes(group.id)
+        const open = !foldable || isCurrentGroup || !closedGroups.includes(group.id)
         const pending = group.items.reduce((sum, item) => sum + badgeFor(item), 0)
         const listId = `adm-nav-${group.id}`
 
         return (
           <div key={group.id} className="mb-3 last:mb-0">
             {foldable ? (
-              <button
-                type="button"
-                onClick={() => toggleGroup(group.id)}
-                disabled={group.id === activeGroup}
-                aria-expanded={open}
-                aria-controls={listId}
-                className="adm-nav-group w-full flex items-center gap-2 px-3 mb-1"
-              >
-                <span className="adm-eyebrow flex-1 text-left">{group.label}</span>
-                {!open && pending > 0 && <Badge count={pending} />}
-                {group.id !== activeGroup && (
-                  <ChevronDown
-                    size={14}
-                    className="shrink-0"
-                    style={{ transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 0.16s ease' }}
-                    aria-hidden="true"
-                  />
+              <div className="flex items-center gap-1 mb-1">
+                <button
+                  type="button"
+                  onClick={() => toggleGroup(group.id)}
+                  disabled={isCurrentGroup}
+                  aria-expanded={open}
+                  aria-controls={listId}
+                  className="adm-nav-group flex-1 flex items-center gap-2 px-3"
+                >
+                  <span className="adm-eyebrow flex-1 text-left">{group.label}</span>
+                  {!open && pending > 0 && <Badge count={pending} />}
+                  {!isCurrentGroup && (
+                    <ChevronDown
+                      size={14}
+                      className="shrink-0"
+                      style={{ transform: open ? 'none' : 'rotate(-90deg)', transition: 'transform 0.16s ease' }}
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+                {isPinnedBand && (
+                  <button
+                    type="button"
+                    onClick={() => setPinTabsOpen(true)}
+                    className="adm-icon-btn shrink-0"
+                    style={{ width: 26, height: 26 }}
+                    aria-label="Customize pinned tabs"
+                    title="Customize pinned tabs"
+                  >
+                    <SlidersHorizontal size={13} />
+                  </button>
                 )}
-              </button>
+              </div>
             ) : (
               !expanded && index > 0 && (
                 <div className="mx-3 mb-2" style={{ height: 1, background: 'var(--adm-trace)' }} aria-hidden="true" />
@@ -132,11 +184,31 @@ function NavList({ expanded, onNavigate }) {
                   style={{ marginLeft: -13, paddingLeft: 13 }}
                 >
                   {group.items.map(item => (
-                    <NavItem key={item.path} item={item} expanded={expanded} badge={badgeFor(item)} onNavigate={onNavigate} />
+                    <NavItem
+                      key={`${group.id}:${item.path}`}
+                      item={item}
+                      expanded={expanded}
+                      badge={badgeFor(item)}
+                      pinned={pinnedSet.has(item.path)}
+                      onTogglePin={togglePinTab}
+                      onNavigate={onNavigate}
+                    />
                   ))}
                 </motion.ul>
               )}
             </AnimatePresence>
+
+            {group.id === 'home' && !pinnedBand && expanded && (
+              <button
+                type="button"
+                onClick={() => setPinTabsOpen(true)}
+                className="adm-nav-link w-full mt-1"
+                style={{ height: 34, color: 'var(--adm-silk-faint)', fontSize: 12.5 }}
+              >
+                <Pin size={14} />
+                <span>Pin favorite tabs</span>
+              </button>
+            )}
           </div>
         )
       })}

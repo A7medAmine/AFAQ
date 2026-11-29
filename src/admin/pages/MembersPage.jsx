@@ -32,6 +32,7 @@ import AddToGroupModal from '../components/hr/AddToGroupModal'
 import AddToDepartmentModal from '../components/hr/AddToDepartmentModal'
 import AddAdminModal from '../components/AddAdminModal'
 import TempPasswordModal from '../components/hr/TempPasswordModal'
+import BulkTempPasswordModal from '../components/hr/BulkTempPasswordModal'
 import PhotoReviewModal from '../components/hr/PhotoReviewModal'
 
 const STATUS_FILTERS = [{ value: 'all', label: 'All' }, ...MEMBER_STATUSES]
@@ -71,6 +72,7 @@ export default function MembersPage() {
   const [groupsOpen, setGroupsOpen] = useState(false)
   const [grouping, setGrouping] = useState(null) // { members, clear? }
   const [placing, setPlacing] = useState(null) // { members, clear? } for a department
+  const [pendingPasswords, setPendingPasswords] = useState(null) // { list, clear? }
   const [reviewingPhotos, setReviewingPhotos] = useState(false)
 
   const load = useCallback(async () => {
@@ -178,6 +180,17 @@ export default function MembersPage() {
     clear?.()
     load()
   }
+
+  const askSendPasswords = (members, clear) => {
+    const list = members.filter(m => (m.status || 'active') !== 'suspended')
+    if (!list.length) { addToast('Suspended members cannot sign in.', 'error'); return }
+    setPendingPasswords({ list, clear })
+  }
+
+  const adminMemberIds = useMemo(
+    () => new Set(admins.map(a => a.member_id).filter(Boolean)),
+    [admins]
+  )
 
   const revokePortal = async member => {
     const { ok, message } = await api('/api/portal/revoke', { method: 'POST', body: { member_id: member.id } })
@@ -350,6 +363,9 @@ export default function MembersPage() {
               Print {filtered.length === rows.length ? 'all' : filtered.length} cards
             </Button>
             <Button icon={BadgeCheck} disabled={!filtered.length} onClick={() => printBadges(filtered)}>Badges</Button>
+            <Button icon={KeyRound} disabled={!filtered.length} onClick={() => askSendPasswords(filtered)}>
+              Send {filtered.length === rows.length ? 'all ' : ''}passwords
+            </Button>
             <Button variant="primary" icon={UserRoundPlus} onClick={() => setForm({ member: null })}>Add a member</Button>
           </>
         }
@@ -420,6 +436,7 @@ export default function MembersPage() {
               <Button size="sm" icon={Users} onClick={() => setGrouping({ members: selected, clear })}>Add to group</Button>
               <Button size="sm" icon={Building2} onClick={() => setPlacing({ members: selected, clear })}>Add to department</Button>
               <Button size="sm" icon={MailPlus} onClick={() => inviteToPortal(selected, clear)}>Invite to member area</Button>
+              <Button size="sm" icon={KeyRound} onClick={() => askSendPasswords(selected, clear)}>Send passwords</Button>
             </>
           )}
           emptyState={
@@ -611,6 +628,17 @@ export default function MembersPage() {
         message="Their record, positions and card are deleted and the card stops verifying. Tasks and borrow history stay but lose the link to them. To keep their history, mark them alumni instead."
         confirmLabel="Remove member"
         busyLabel="Removing…"
+      />
+
+      <BulkTempPasswordModal
+        open={!!pendingPasswords}
+        members={pendingPasswords?.list || []}
+        adminMemberIds={adminMemberIds}
+        onClose={() => setPendingPasswords(null)}
+        onDone={() => {
+          pendingPasswords?.clear?.()
+          load()
+        }}
       />
     </div>
   )

@@ -30,6 +30,8 @@ export const adminUsers = pgTable('admin_users', {
   // applications, and a capacity (when set) caps how many they hold open.
   reviewAvailable: boolean('review_available').notNull().default(true),
   reviewCapacity: integer('review_capacity'),
+  // Ordered list of console nav paths this admin pinned to the top of their sidebar.
+  pinnedTabs: text('pinned_tabs').array().notNull().default([]),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
 })

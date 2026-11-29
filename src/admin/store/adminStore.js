@@ -13,6 +13,29 @@ const readStored = (key, fallback) => {
   }
 }
 
+const pinnedStorageKey = profile => (profile?.id ? `afaq.admin.pinned.${profile.id}` : null)
+
+const writePinnedStorage = (profile, tabs) => {
+  const key = pinnedStorageKey(profile)
+  if (!key) return
+  try { localStorage.setItem(key, JSON.stringify(tabs)) } catch { /* private mode */ }
+}
+
+const readPinnedTabs = profile => {
+  if (Array.isArray(profile?.pinned_tabs)) {
+    writePinnedStorage(profile, profile.pinned_tabs)
+    return profile.pinned_tabs
+  }
+  const key = pinnedStorageKey(profile)
+  if (!key) return []
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) || '[]')
+    return Array.isArray(parsed) ? parsed.filter(t => typeof t === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 const store = (set, get) => ({
   // ── Auth ────────────────────────────────────────────────────────────────
   user: null,
@@ -28,6 +51,8 @@ const store = (set, get) => ({
   closedNavGroups: readStored('afaq.admin.navGroups', '').split(',').filter(Boolean),
   mobileNavOpen: false,
   paletteOpen: false,
+  pinTabsOpen: false,
+  pinnedTabs: [],
   theme: readStored('afaq.admin.theme', 'system'),
 
   // ── Attention counts driving the status rail ────────────────────────────
@@ -44,7 +69,7 @@ const store = (set, get) => ({
 
     supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
-        set({ user: null, adminProfile: null, session: null, isAuthenticated: false, isLoading: false })
+        set({ user: null, adminProfile: null, session: null, isAuthenticated: false, isLoading: false, pinnedTabs: [], pinTabsOpen: false })
       } else if (session) {
         set({ session })
       }
@@ -89,6 +114,7 @@ const store = (set, get) => ({
       isAuthenticated: true,
       isLoading: false,
       authError: null,
+      pinnedTabs: readPinnedTabs(profile),
     })
   },
 
@@ -125,6 +151,7 @@ const store = (set, get) => ({
       isAuthenticated: true,
       isLoading: false,
       authError: null,
+      pinnedTabs: readPinnedTabs(profile),
     })
   },
 
@@ -133,6 +160,7 @@ const store = (set, get) => ({
     set({
       user: null, adminProfile: null, session: null,
       isAuthenticated: false, isLoading: false, mobileNavOpen: false, paletteOpen: false,
+      pinTabsOpen: false, pinnedTabs: [],
     })
   },
 
@@ -161,6 +189,51 @@ const store = (set, get) => ({
   }),
   setMobileNav: open => set({ mobileNavOpen: open }),
   setPalette: open => set({ paletteOpen: open }),
+  setPinTabsOpen: open => set({ pinTabsOpen: open }),
+
+  setPinnedTabs: async tabs => {
+    const prev = get().pinnedTabs
+    const profile = get().adminProfile
+    const next = [...new Set((tabs || []).filter(t => typeof t === 'string' && t.trim()))]
+
+    writePinnedStorage(profile, next)
+    set({
+      pinnedTabs: next,
+      adminProfile: profile ? { ...profile, pinned_tabs: next } : profile,
+    })
+
+    if (!profile) return true
+    const { data, error } = await supabase.rpc('set_my_pinned_tabs', { p_tabs: next })
+    if (error) {
+      // If the migration has not been applied yet, keep the localStorage fallback
+      // working instead of blocking the admin.
+      if (error.code === 'PGRST202' || error.code === '42883') return true
+      writePinnedStorage(profile, prev)
+      set({
+        pinnedTabs: prev,
+        adminProfile: { ...profile, pinned_tabs: prev },
+      })
+      get().addToast(error.message || 'Could not save pinned tabs.', 'error')
+      return false
+    }
+
+    if (Array.isArray(data)) {
+      writePinnedStorage(profile, data)
+      set({
+        pinnedTabs: data,
+        adminProfile: { ...get().adminProfile, pinned_tabs: data },
+      })
+    }
+    return true
+  },
+
+  togglePinTab: async path => {
+    const current = get().pinnedTabs
+    const next = current.includes(path)
+      ? current.filter(p => p !== path)
+      : [...current, path]
+    return get().setPinnedTabs(next)
+  },
 
   setTheme: theme => {
     try { localStorage.setItem('afaq.admin.theme', theme) } catch { /* private mode */ }

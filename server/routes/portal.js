@@ -155,6 +155,73 @@ const randomPassword = () => {
 const passwordProblem = pw => (typeof pw !== 'string' || pw.length < 8 ? 'Use at least 8 characters.'
   : pw.length > 72 ? 'Use at most 72 characters.' : null)
 
+const DEFAULT_TEMP_SUBJECT = 'Your AFAQ member account'
+const DEFAULT_TEMP_INTRO = 'You now have a member account on the AFAQ website, where you can see your points, your department, upcoming events and notices for members.'
+const DEFAULT_TEMP_NOTE = 'You will be asked to choose your own password right after signing in. Do not share this email.'
+
+function safeHttpUrl(raw) {
+  const s = String(raw || '').trim()
+  if (!s) return null
+  try {
+    const u = new URL(s)
+    return u.protocol === 'http:' || u.protocol === 'https:' ? u.toString() : null
+  } catch {
+    return null
+  }
+}
+
+/** Emails a member their temporary portal password and sign-in link. */
+async function sendTempPasswordEmail(member, password, req, custom = {}) {
+  const first = escapeHtml(memberVariables(member).first_name || 'there')
+  const subject = String(custom.subject || '').trim().slice(0, 200) || DEFAULT_TEMP_SUBJECT
+  const introText = String(custom.intro || '').trim().slice(0, 2000) || DEFAULT_TEMP_INTRO
+  const noteText = String(custom.note || '').trim().slice(0, 1000) || DEFAULT_TEMP_NOTE
+  const guideUrl = safeHttpUrl(custom.guide_url)
+
+  const paragraphs = [
+    ...introText.split(/\n{2,}/).map(p => escapeHtml(p.trim()).replace(/\n/g, '<br>')).filter(Boolean),
+    `Sign in with your email <strong>${escapeHtml(member.email)}</strong> and this temporary password:`,
+    `<span style="display: inline-block; font-family: monospace; font-size: 18px; letter-spacing: 1px; background: #e2e8f0; color: #0f172a; padding: 8px 14px; border-radius: 6px;">${escapeHtml(password)}</span>`,
+    ...(guideUrl ? [`Need help getting started? <a href="${escapeHtml(guideUrl)}" style="color: #0f172a; text-decoration: underline;">How to use the platform</a>`] : []),
+    ...noteText.split(/\n{2,}/).map(p => escapeHtml(p.trim()).replace(/\n/g, '<br>')).filter(Boolean),
+  ]
+
+  await sendEmail({
+    to: member.email,
+    subject,
+    html: clubEmail(
+      `Hello ${first},`,
+      paragraphs,
+      { label: 'Sign in', url: `${siteUrl(req)}/portal/login` }
+    ),
+  })
+}
+
+/**
+ * Assign a temporary password to one member, optionally emailing it.
+ * Returns `{ ok: true, password }` or `{ ok: true, emailed: true }` or `{ ok: false, status, error }`.
+ */
+async function issueTempPassword(member, { password, sendByEmail, req, custom }) {
+  if (!canSignIn(member)) return { ok: false, status: 409, error: 'Suspended members cannot sign in.' }
+  if (!EMAIL.test(member.email || '')) return { ok: false, status: 400, error: 'No valid email address.' }
+
+  const userId = await ensurePortalUser(member)
+  // The same account opens the console for an admin who is also a member;
+  // a temporary password would replace their console password too.
+  const { data: admin } = await supabaseAdmin.from('admin_users').select('id').eq('user_id', userId).maybeSingle()
+  if (admin) return { ok: false, status: 409, error: 'Member is also an admin.' }
+
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { password })
+  if (error) throw error
+  await supabaseAdmin.from('members')
+    .update({ portal_must_change_password: true, portal_invited_at: new Date().toISOString() })
+    .eq('id', member.id)
+
+  if (!sendByEmail) return { ok: true, password }
+  await sendTempPasswordEmail(member, password, req, custom)
+  return { ok: true, emailed: true }
+}
+
 /**
  * Console: give a member a temporary password, for members whose email does
  * not work or who sign in at a club desk. It is either emailed to them or
@@ -173,43 +240,51 @@ router.post('/temp-password', requireAuth, requirePermission('membership.manage'
     const { data: member } = await supabaseAdmin
       .from('members').select('id, full_name, preferred_name, email, status, user_id').eq('id', id).maybeSingle()
     if (!member) return res.status(404).json({ error: 'That member no longer exists.' })
-    if (!canSignIn(member)) return res.status(409).json({ error: 'Suspended members cannot sign in.' })
-    if (!EMAIL.test(member.email || '')) return res.status(400).json({ error: 'This member has no valid email address to sign in with.' })
 
-    const userId = await ensurePortalUser(member)
-    // The same account opens the console for an admin who is also a member;
-    // a temporary password would replace their console password too.
-    const { data: admin } = await supabaseAdmin.from('admin_users').select('id').eq('user_id', userId).maybeSingle()
-    if (admin) return res.status(409).json({ error: 'This member is also an admin. Send them a password link instead.' })
-
-    const { error } = await supabaseAdmin.auth.admin.updateUserById(userId, { password })
-    if (error) throw error
-    await supabaseAdmin.from('members')
-      .update({ portal_must_change_password: true, portal_invited_at: new Date().toISOString() })
-      .eq('id', member.id)
-
-    if (!sendByEmail) return res.json({ ok: true, password })
-
-    const first = escapeHtml(memberVariables(member).first_name || 'there')
-    await sendEmail({
-      to: member.email,
-      subject: 'Your AFAQ member account',
-      html: clubEmail(
-        `Hello ${first},`,
-        [
-          'You now have a member account on the AFAQ website, where you can see your points, your department, upcoming events and notices for members.',
-          `Sign in with your email <strong>${escapeHtml(member.email)}</strong> and this temporary password:`,
-          `<span style="display: inline-block; font-family: monospace; font-size: 18px; letter-spacing: 1px; background: #e2e8f0; color: #0f172a; padding: 8px 14px; border-radius: 6px;">${escapeHtml(password)}</span>`,
-          'You will be asked to choose your own password right after signing in. Do not share this email.',
-        ],
-        { label: 'Sign in', url: `${siteUrl(req)}/portal/login` }
-      ),
-    })
-    res.json({ ok: true, emailed: true })
+    const result = await issueTempPassword(member, { password, sendByEmail, req })
+    if (!result.ok) return res.status(result.status).json({ error: result.error })
+    if (result.emailed) return res.json({ ok: true, emailed: true })
+    res.json({ ok: true, password: result.password })
   } catch (err) {
     console.error('Temporary password error:', id, err.message)
     res.status(500).json({ error: 'The temporary password was not set.' })
   }
+})
+
+/** Console: generate and email a unique temporary password to each chosen member. */
+router.post('/temp-password/bulk', requireAuth, requirePermission('membership.manage', 'super_admin', 'event_manager'), async (req, res) => {
+  const ids = [...new Set((Array.isArray(req.body?.member_ids) ? req.body.member_ids : []).map(Number).filter(Number.isInteger))]
+  if (!ids.length) return res.status(400).json({ error: 'Choose at least one member.' })
+  if (ids.length > BATCH_SIZE) return res.status(400).json({ error: `Send at most ${BATCH_SIZE} passwords at a time.` })
+
+  const custom = {
+    subject: req.body?.subject,
+    intro: req.body?.intro,
+    note: req.body?.note,
+    guide_url: req.body?.guide_url,
+  }
+
+  const { data: members, error } = await supabaseAdmin
+    .from('members').select('id, full_name, preferred_name, email, status, user_id').in('id', ids)
+  if (error) return res.status(500).json({ error: 'The members could not be loaded.' })
+
+  const results = []
+  const queue = [...members]
+  await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
+    while (queue.length) {
+      const member = queue.shift()
+      try {
+        const result = await issueTempPassword(member, { password: randomPassword(), sendByEmail: true, req, custom })
+        if (!result.ok) results.push({ id: member.id, ok: false, error: result.error })
+        else results.push({ id: member.id, ok: true })
+      } catch (err) {
+        console.error('Bulk temporary password error:', member.id, err.message)
+        const rateLimited = /429|rate|limit|quota|daily/i.test(err.message || '')
+        results.push({ id: member.id, ok: false, rateLimited, error: rateLimited ? 'Daily email limit reached.' : 'The temporary password was not sent.' })
+      }
+    }
+  }))
+  res.json({ sent: results.filter(r => r.ok).length, rateLimited: results.some(r => r.rateLimited), results })
 })
 
 /** Member: choose a new password (after a temporary one, a reset link, or from the profile). */
