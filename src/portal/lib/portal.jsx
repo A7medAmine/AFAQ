@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import { createClient } from '@supabase/supabase-js'
+import { useHeroMonth } from '../../lib/monthlyHeroes'
+export { displayName, initials } from '../../lib/memberName'
 
 /**
  * The member portal has its own Supabase client with its own storage key.
@@ -18,6 +20,7 @@ const PortalContext = createContext(null)
 export function PortalProvider({ children }) {
   // me: undefined while loading, null when signed out or not a member.
   const [me, setMe] = useState(undefined)
+  const { data: award } = useHeroMonth(portalSupabase, 'portal_member_of_month', me?.id)
 
   const refresh = useCallback(async () => {
     const { data: { session } } = await portalSupabase.auth.getSession()
@@ -54,7 +57,7 @@ export function PortalProvider({ children }) {
   }
 
   return (
-    <PortalContext.Provider value={{ me, refresh, signIn, signOut }}>
+    <PortalContext.Provider value={{ me, heroMonth: award?.month || null, refresh, signIn, signOut }}>
       {children}
     </PortalContext.Provider>
   )
@@ -90,9 +93,6 @@ export async function changePassword(password) {
     return 'failed'
   }
 }
-
-/** The name to greet a member with: the one they chose, else the first word of their name. */
-export const displayName = me => me?.preferred_name || (me?.full_name || '').split(/\s+/)[0] || ''
 
 /** Calls our API with the member session; returns { ok, data } and never throws. */
 async function portalApi(path, init = {}) {
@@ -152,6 +152,3 @@ export function formatDay(value, lang, withTime = false) {
 }
 
 export const signedPoints = n => (n > 0 ? `+${n}` : String(n))
-
-/** Up to two capital letters from a name, for avatars without a photo. */
-export const initials = name => (name || '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase()

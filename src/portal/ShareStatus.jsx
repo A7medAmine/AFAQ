@@ -3,7 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { Check, Copy, Download, Loader2, X } from 'lucide-react'
 import { EMBLEMS, PxShare, PxTrophy } from './lib/pixelIcons'
 import { save, toBlob } from './lib/idCard'
-import { CARDS, isUnlocked, monthLabel } from './lib/achievements'
+import { CARDS, isUnlocked } from './lib/achievements'
+import { monthLabel } from '../lib/monthlyHeroes'
 import { displayName, initials } from './lib/portal'
 import { cardTitle } from './Collectibles'
 
@@ -39,38 +40,41 @@ function Toggle({ label, value, options, onChange }) {
 
 /**
  * Buttons that open a dialog to share the member's card as an image: their
- * status, or the member-of-the-month edition when they hold that title.
+ * status, or the Hero of the Month edition when they hold that title.
  */
-export default function ShareStatus({ me, progress, card, frame, badgeCount, motm }) {
+export default function ShareStatus({ me, progress, card, frame, badgeCount, heroMonth }) {
   const { t } = useTranslation('portal')
-  const [open, setOpen] = useState(null) // edition the dialog opened on
+  const [dialog, setDialog] = useState(null)
+  const open = edition => setDialog({ edition, month: heroMonth })
+  const expired = dialog?.edition === 'motm' && dialog.month !== heroMonth
+  useEffect(() => { if (expired) setDialog(null) }, [expired])
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        {motm && (
-          <button type="button" className="portal-btn-primary ach-share-motm" onClick={() => setOpen('motm')}>
+        <button type="button" className="portal-btn-primary" onClick={() => open('status')}>
+          <PxShare size={12} /> {t('achievements.share.button')}
+        </button>
+        {heroMonth && (
+          <button type="button" className="portal-btn" onClick={() => open('motm')}>
             <PxTrophy size={12} /> {t('achievements.share.motmButton')}
           </button>
         )}
-        <button type="button" className={motm ? 'portal-btn' : 'portal-btn-primary'} onClick={() => setOpen('status')}>
-          <PxShare size={12} /> {t('achievements.share.button')}
-        </button>
       </div>
-      {open && (
+      {dialog && !expired && (
         <ShareDialog
-          me={me} progress={progress} initialCard={card} frame={frame} badgeCount={badgeCount} motm={motm}
-          initial={open} onClose={() => setOpen(null)}
+          me={me} progress={progress} initialCard={card} frame={frame} badgeCount={badgeCount} heroMonth={heroMonth}
+          edition={dialog.edition} onEditionChange={open} onClose={() => setDialog(null)}
         />
       )}
     </>
   )
 }
 
-function ShareDialog({ me, progress, initialCard, frame, badgeCount, motm, initial, onClose }) {
+function ShareDialog({ me, progress, initialCard, frame, badgeCount, heroMonth, edition, onEditionChange, onClose }) {
   const { t, i18n } = useTranslation('portal')
   const lang = i18n.language
   const owned = useMemo(() => CARDS.filter(c => isUnlocked(c, progress)), [progress])
-  const [edition, setEdition] = useState(initial)
+  const award = edition === 'motm'
   const [format, setFormat] = useState('story')
   const [cardKey, setCardKey] = useState(initialCard)
   const [image, setImage] = useState(null) // { canvas, url }
@@ -79,7 +83,7 @@ function ShareDialog({ me, progress, initialCard, frame, badgeCount, motm, initi
   const [copied, setCopied] = useState(false)
 
   const card = owned.find(c => c.key === cardKey) || owned[owned.length - 1] || CARDS[0]
-  const month = motm ? monthLabel(motm.month, lang) : ''
+  const month = award ? monthLabel(heroMonth, lang) : ''
   const { tier, next, xp } = progress
   const tierName = t(`achievements.tiers.${tier.key}`)
   const title = cardTitle(card, me, t)
@@ -95,20 +99,27 @@ function ShareDialog({ me, progress, initialCard, frame, badgeCount, motm, initi
     setImage(null)
     setError(false)
     const rarity = t(`achievements.rarity.${card.rarity}`)
-    const data = {
+    const portrait = {
       name: displayName(me) || me.full_name,
-      code: me.member_code,
       photo_url: me.photo_url,
       initials: initials(me.full_name),
+      rtl: i18n.dir(lang) === 'rtl',
+    }
+    const data = award ? portrait : {
+      ...portrait,
+      code: me.member_code,
       frame,
       card: card.key,
       xp,
       rank: me.rank,
       since: me.joined_at ? String(me.joined_at).slice(0, 4) : '—',
       share: next ? progress.toNext : 1,
-      rtl: i18n.dir(lang) === 'rtl',
     }
-    const labels = {
+    const labels = award ? {
+      motmTitle: t('achievements.share.motmTitle'),
+      motmLine: t('achievements.share.motmLine'),
+      month,
+    } : {
       kicker: t('achievements.share.cardKicker'),
       cardTitle: title,
       cardRarity: rarity,
@@ -126,25 +137,23 @@ function ShareDialog({ me, progress, initialCard, frame, badgeCount, motm, initi
       xp: t('achievements.xp'),
       rank: t('achievements.rank'),
       since: t('achievements.since'),
-      motmTitle: t('achievements.share.motmTitle'),
-      month,
-      pointsLine: t('achievements.share.pointsLine', { count: motm?.points ?? 0, month }),
     }
     loadRenderer()
       .then(({ renderStatusImage, RARITY_COLORS }) => renderStatusImage({
         edition,
         format,
-        data: { ...data, rarityColor: RARITY_COLORS[card.rarity] },
+        data: award ? data : { ...data, rarityColor: RARITY_COLORS[card.rarity] },
         labels,
-        emblem: EMBLEMS[card.key],
+        emblem: award ? null : EMBLEMS[card.key],
       }))
       .then(canvas => { if (live) setImage({ canvas, url: canvas.toDataURL('image/png') }) })
       .catch(() => { if (live) setError(true) })
     return () => { live = false }
-  }, [edition, format, card, title, me, progress, owned, frame, badgeCount, motm, month, tierName, next, xp, lang, t, i18n])
+  }, [award, edition, format, card, title, me, progress, owned, frame, badgeCount, month, tierName, next, xp, lang, t, i18n])
 
-  const filename = `AFAQ-${edition === 'motm' ? 'member-of-the-month' : card.key}-${me.member_code}-${format}.png`
-  const text = edition === 'motm'
+  const filename = `AFAQ-${award ? `hero-of-the-month-${heroMonth}` : `${card.key}-${me.member_code}`}-${format}.png`
+  const heading = t(award ? 'achievements.share.motmTitle' : 'achievements.share.title')
+  const text = award
     ? t('achievements.share.motmShareText', { month })
     : t('achievements.share.shareText', { tier: tierName, xp })
 
@@ -173,10 +182,10 @@ function ShareDialog({ me, progress, initialCard, frame, badgeCount, motm, initi
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6" style={{ background: 'rgba(5,10,48,0.72)' }}
-      role="dialog" aria-modal="true" aria-label={t('achievements.share.title')} onClick={onClose}>
+      role="dialog" aria-modal="true" aria-label={heading} onClick={onClose}>
       <div className="portal-card w-full max-w-3xl max-h-[94vh] overflow-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-3 mb-4">
-          <h2 className="font-bold">{t('achievements.share.title')}</h2>
+          <h2 className="font-bold">{heading}</h2>
           <button type="button" className="portal-btn !p-2" onClick={onClose} aria-label={t('achievements.share.close')}>
             <X size={16} />
           </button>
@@ -190,14 +199,14 @@ function ShareDialog({ me, progress, initialCard, frame, badgeCount, motm, initi
           </div>
 
           <div className="space-y-4">
-            {motm && (
-              <Toggle label={t('achievements.share.edition')} value={edition} onChange={setEdition}
-                options={['motm', 'status'].map(k => [k, t(`achievements.share.editions.${k}`)])} />
+            {heroMonth && (
+              <Toggle label={t('achievements.share.edition')} value={edition} onChange={onEditionChange}
+                options={['status', 'motm'].map(k => [k, t(`achievements.share.editions.${k}`)])} />
             )}
             <Toggle label={t('achievements.share.format')} value={format} onChange={setFormat}
               options={['story', 'post'].map(k => [k, t(`achievements.share.formats.${k}`)])} />
 
-            {owned.length > 1 && (
+            {!award && owned.length > 1 && (
               <div>
                 <p className="portal-label">{t('achievements.share.card')}</p>
                 <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={t('achievements.share.card')}>
@@ -230,7 +239,7 @@ function ShareDialog({ me, progress, initialCard, frame, badgeCount, motm, initi
                 </button>
               )}
             </div>
-            <p className="text-xs portal-muted">{t('achievements.share.note')}</p>
+            <p className="text-xs portal-muted">{t(award ? 'achievements.share.motmNote' : 'achievements.share.note')}</p>
           </div>
         </div>
       </div>

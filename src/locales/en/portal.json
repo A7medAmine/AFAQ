@@ -98,13 +98,15 @@
     "new": "New",
     "cards": "Card collection",
     "cardsNote": "Pick the card shown at the top of this page. Higher tiers unlock rarer designs, and club offices unlock their own.",
+    "heroCardsNote": "Your award card is on display this month. Choose the card for your regular status poster here.",
     "frames": "Avatar frames",
     "framesNote": "Pick the frame around your photo in the member area.",
+    "heroFramesNote": "Your portrait wears the crown this month. Choose the frame for your regular card here.",
     "badgesTitle": "Badges",
     "badgesNote": "Bronze, silver and gold: take part in events, finish tasks and help out to level them up.",
     "badgeDone": "Maxed out",
     "levelOf": "Level {{done}} of {{total}}",
-    "privateNote": "Your card and frame are shown in your member area only and are saved on this device.",
+    "privateNote": "Your regular card and frame choices are saved on this device.",
     "unlockXp": "Reach {{count}} XP",
     "unlockRole": {
       "president": "President only",
@@ -198,12 +200,12 @@
     },
     "share": {
       "button": "Share my status",
-      "motmButton": "Share: member of the month",
+      "motmButton": "Share my Hero of the Month award",
       "title": "Share your progress",
       "edition": "Design",
       "editions": {
         "status": "My status",
-        "motm": "Member of the month"
+        "motm": "Hero of the Month"
       },
       "format": "Size",
       "formats": {
@@ -220,19 +222,16 @@
       "kicker": "Member status",
       "maxTier": "Top tier",
       "tier": "Tier",
-      "monthPoints": "Points",
-      "motmTitle": "Member of the month",
-      "motmKicker": "Hall of fame",
-      "motmLine": "The most active member of AFAQ Scientific Club in {{month}}.",
-      "motmChip": "Member of the month · {{month}}",
+      "motmTitle": "Hero of the Month",
+      "motmLine": "Thank you for your contribution",
+      "motmNote": "This poster shows your name, portrait and award month.",
       "shareText": "My AFAQ Scientific Club status: {{tier}}, {{xp}} XP.",
-      "motmShareText": "Member of the month at AFAQ Scientific Club, {{month}}!",
+      "motmShareText": "I received AFAQ Scientific Club’s Hero of the Month award for {{month}}!",
       "cardKicker": "My member card",
       "card": "Card",
       "collectedLine": "{{rarity}} card · {{done}}/{{total}} collected",
       "rankLine": "Rank #{{rank}} of {{total}}",
-      "sinceLine": "Member since {{year}}",
-      "pointsLine": "+{{count}} points in {{month}}"
+      "sinceLine": "Member since {{year}}"
     }
   },
   "events": {

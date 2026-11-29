@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowDown, ArrowUp, ExternalLink, Megaphone, Pencil, Plus, Trash2, Vote } from 'lucide-react'
+import { ArrowDown, ArrowUp, ExternalLink, Megaphone, Pencil, Plus, Printer, Trash2, Vote } from 'lucide-react'
 import { logActivity, read, run, supabase } from '../lib/db'
 import { STATE_BADGE, pollState } from '../lib/polls'
 import { PROBLEM_ICONS, ProblemIcon, STUDENT_VOICE_PATH } from '../../lib/campusVoice'
@@ -13,6 +13,7 @@ import Button, { IconButton } from '../components/ui/Button'
 import Badge from '../components/ui/Badge'
 import { SkeletonPanel } from '../components/ui/Skeleton'
 import { CheckField, LocalizedField, SelectField, TextField } from '../components/ui/Field'
+import StudentVoiceQrFrames from '../../components/shared/StudentVoiceQrFrames'
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/
 
@@ -101,6 +102,9 @@ export default function StudentVoicePage() {
 
   const shown = problems.filter(p => p.is_active)
   const live = shown.filter(p => { const poll = pollById.get(p.poll_id); return poll && poll.state !== 'draft' }).length
+  const printable = shown
+    .map(p => ({ ...p, poll_slug: pollById.get(p.poll_id)?.slug }))
+    .filter(p => p.poll_slug)
 
   return (
     <div>
@@ -111,6 +115,7 @@ export default function StudentVoicePage() {
         actions={
           <>
             <a className="adm-btn" href={STUDENT_VOICE_PATH} target="_blank" rel="noopener noreferrer"><ExternalLink size={15} /> Open page</a>
+            <Button icon={Printer} disabled={!printable.length} onClick={() => window.print()}>Print QR frames</Button>
             <Button variant="primary" icon={Plus} onClick={() => setEditing({})}>Add problem</Button>
           </>
         }
@@ -193,6 +198,8 @@ export default function StudentVoicePage() {
         title="Delete this problem?"
         message={remove ? `${remove.title_en} leaves the page. Its poll and answers are kept. To take it off for a while, hide it instead.` : ''}
       />
+
+      <StudentVoiceQrFrames problems={printable} />
     </div>
   )
 }

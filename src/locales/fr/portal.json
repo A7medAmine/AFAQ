@@ -98,13 +98,15 @@
     "new": "Nouveau",
     "cards": "Collection de cartes",
     "cardsNote": "Choisissez la carte affichée en haut de cette page. Les paliers supérieurs débloquent des designs plus rares, et les postes du club ont les leurs.",
+    "heroCardsNote": "Votre carte de héros du mois est à l’honneur. Choisissez ici la carte de votre affiche de statut habituelle.",
     "frames": "Cadres d'avatar",
     "framesNote": "Choisissez le cadre autour de votre photo dans l'espace membre.",
+    "heroFramesNote": "Ce mois-ci, votre portrait porte la couronne. Choisissez ici le cadre de votre carte habituelle.",
     "badgesTitle": "Badges",
     "badgesNote": "Bronze, argent et or : participez aux événements, terminez vos tâches et donnez un coup de main pour les faire monter.",
     "badgeDone": "Niveau maximum",
     "levelOf": "Niveau {{done}} sur {{total}}",
-    "privateNote": "Votre carte et votre cadre ne sont visibles que dans votre espace membre et sont enregistrés sur cet appareil.",
+    "privateNote": "Vos choix de carte et de cadre habituels sont enregistrés sur cet appareil.",
     "unlockXp": "Atteindre {{count}} XP",
     "unlockRole": {
       "president": "Réservé au président",
@@ -197,12 +199,12 @@
     },
     "share": {
       "button": "Partager mon statut",
-      "motmButton": "Partager : membre du mois",
+      "motmButton": "Partager ma distinction de héros du mois",
       "title": "Partagez votre progression",
       "edition": "Design",
       "editions": {
         "status": "Mon statut",
-        "motm": "Membre du mois"
+        "motm": "Héros du mois"
       },
       "format": "Format",
       "formats": {
@@ -219,19 +221,16 @@
       "kicker": "Statut membre",
       "maxTier": "Niveau max",
       "tier": "Niveau",
-      "monthPoints": "Points",
-      "motmTitle": "Membre du mois",
-      "motmKicker": "Tableau d'honneur",
-      "motmLine": "Le membre le plus actif du Club scientifique AFAQ en {{month}}.",
-      "motmChip": "Membre du mois · {{month}}",
+      "motmTitle": "Héros du mois",
+      "motmLine": "Merci pour votre engagement",
+      "motmNote": "Cette affiche présente votre nom, votre portrait et le mois de votre distinction.",
       "shareText": "Mon statut au Club scientifique AFAQ : {{tier}}, {{xp}} XP.",
-      "motmShareText": "Membre du mois au Club scientifique AFAQ, {{month}} !",
+      "motmShareText": "J’ai reçu la distinction de héros du mois du Club scientifique AFAQ en {{month}} !",
       "cardKicker": "Ma carte de membre",
       "card": "Carte",
       "collectedLine": "Carte {{rarity}} · {{done}}/{{total}} collectionnées",
       "rankLine": "Rang n°{{rank}} sur {{total}}",
-      "sinceLine": "Membre depuis {{year}}",
-      "pointsLine": "+{{count}} points en {{month}}"
+      "sinceLine": "Membre depuis {{year}}"
     }
   },
   "events": {

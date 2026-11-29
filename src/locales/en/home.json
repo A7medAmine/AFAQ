@@ -30,6 +30,10 @@
     "nameMeaning": "means \"horizons\"",
     "imageAlt": "AFAQ Scientific Club"
   },
+  "monthlyHeroes": {
+    "title_one": "Meet our Hero of the Month",
+    "title_other": "Meet our Heroes of the Month"
+  },
   "activities": {
     "title": "Our Activities",
     "sub": "From electronics to software, we cover the full spectrum of modern technology.",

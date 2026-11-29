@@ -1,6 +1,7 @@
+import { sql } from 'drizzle-orm'
 import {
   pgTable, bigint, text, boolean, uuid, timestamp, time, date,
-  jsonb, integer, numeric, primaryKey, index, unique,
+  jsonb, integer, numeric, primaryKey, index, unique, check,
 } from 'drizzle-orm/pg-core'
 
 export const adminRoles = pgTable('admin_roles', {
@@ -167,6 +168,17 @@ export const members = pgTable('members', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow(),
 })
+
+// Each recipient holds an independent award for one Algiers calendar month.
+export const monthlyHeroes = pgTable('monthly_heroes', {
+  awardMonth: date('award_month').notNull(),
+  memberId: bigint('member_id', { mode: 'number' }).notNull().references(() => members.id, { onDelete: 'cascade' }),
+  awardedBy: uuid('awarded_by').notNull(),
+  awardedAt: timestamp('awarded_at', { withTimezone: true }).notNull().defaultNow(),
+}, t => [
+  primaryKey({ columns: [t.awardMonth, t.memberId] }),
+  check('monthly_heroes_month_start', sql`extract(day from ${t.awardMonth}) = 1`),
+]).enableRLS()
 
 export const projects = pgTable('projects', {
   id: bigint({ mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),

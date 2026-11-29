@@ -398,6 +398,40 @@
 .ach-card.is-locked .ach-card-shine,
 .ach-card.is-locked .ach-card-pattern { animation: none; }
 
+/* The monthly issue: pixel laurels, a navy nameplate and a dated blue ribbon.
+   The exported poster uses the same 200 × 280 plate and crowned portrait. */
+.ach-card-motm {
+  position: relative;
+  container-type: inline-size;
+  aspect-ratio: 5 / 7;
+  background: #050a30 url('./monthly-hero-card.svg') center / 100% 100% no-repeat;
+  box-shadow: 3px 3px 0 #233dff, 6px 6px 0 #5cbcf9;
+  text-align: center;
+  color: #fff;
+}
+.ach-award-club, .ach-award-portrait, .ach-award-plaque, .ach-card-motm time {
+  position: absolute;
+  inset-inline: 7%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  align-content: center;
+}
+.ach-award-club { inset-block: 0 92%; font: 400 5.5cqw/1 'Minecraft', monospace; }
+.ach-award-portrait { inset-block: 10% 38%; }
+.ach-award-plaque { inset-block: 62.5% 13.6%; gap: 2cqw; color: #cae8ff; font-size: 6cqw; line-height: 1.25; }
+.ach-award-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 700 11cqw/1.2 'Thmanyah Sans', sans-serif;
+  color: #fff;
+}
+.ach-card-motm time { inset-block: 87% 1.1%; font: 700 6.5cqw/1.3 'Thmanyah Sans', sans-serif; }
+[dir='rtl'] .ach-award-club { font-family: 'Minecraft', monospace !important; }
+[dir='rtl'] .ach-award-name, [dir='rtl'] .ach-card-motm time { font-family: 'Thmanyah Sans', sans-serif !important; }
+
 /* ---------- Page pieces ---------- */
 
 .ach-hero {
@@ -620,22 +654,6 @@
   box-shadow: 6px 6px 0 #233dff, 11px 11px 0 #5cbcf9;
 }
 .ach-share-preview img { width: 100%; height: 100%; object-fit: contain; }
-.ach-share-motm { background: #ffc531; color: #050a30; box-shadow: 3px 3px 0 #050a30; }
-.ach-share-motm:hover { background: #ffd765; }
-.ach-motm-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.3rem 0.75rem;
-  font-family: var(--font-heading);
-  font-size: 0.75rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #050a30;
-  background: #ffc531;
-  border: 2px solid #050a30;
-  box-shadow: 3px 3px 0 #ff9f1c;
-}
 .ach-share-card {
   padding: 0.3rem 0.65rem;
   font-size: 0.75rem;

@@ -1,26 +1,29 @@
 import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
+import { monthLabel } from '../lib/monthlyHeroes'
 import { currentPositions } from './lib/achievements'
-import { displayName, initials } from './lib/portal'
-import { FrameArt, PHOTO_CLIP } from './PixelFrames'
+import { displayName } from './lib/portal'
+import FramedAvatar from './FramedAvatar'
 import { EMBLEMS, PxLock } from './lib/pixelIcons'
 import './achievements.css'
 
-
-/**
- * A member's photo (or initials) inside a pixel-art frame, like the profile
- * decorations of chat apps. `size` is the photo's width in pixels; the frame
- * art reaches up to 40% of that past each side, so leave room around it.
- */
-export function FramedAvatar({ me, frame = 'none', size = 96, className = '' }) {
-  const clip = { clipPath: PHOTO_CLIP }
+/** This dated issue occupies the showcase for the award month, outside the saved collection. */
+export function MonthlyHeroCard({ me, month }) {
+  const { t, i18n } = useTranslation('portal')
   return (
-    <span className={`ach-avatar ach-frame-${frame} ${className}`} style={{ '--s': `${size}px` }}>
-      {me.photo_url
-        ? <img src={me.photo_url} alt="" className="ach-avatar-photo" style={clip} />
-        : <span className="ach-avatar-photo ach-avatar-initials" style={clip}>{initials(me.full_name)}</span>}
-      <FrameArt frame={frame} />
-    </span>
+    <figure className="ach-card ach-card-lg ach-card-motm">
+      <span className="ach-award-club" dir="ltr">AFAQ</span>
+      <div className="ach-award-portrait">
+        <FramedAvatar name={me.full_name} photoUrl={me.photo_url} frame="motm" size="36cqw" />
+      </div>
+      <figcaption>
+        <div className="ach-award-plaque">
+          <bdi className="ach-award-name">{displayName(me) || me.full_name}</bdi>
+          <span>{t('achievements.share.motmTitle')}</span>
+        </div>
+        <time dateTime={month}>{monthLabel(month, i18n.language)}</time>
+      </figcaption>
+    </figure>
   )
 }
 
@@ -85,7 +88,7 @@ export function PlayerCard({ me, card, frame, progress, size = 'lg', locked = fa
         <div className="ach-card-art">
           {locked
             ? <span className="ach-card-lock"><PxLock /></span>
-            : <FramedAvatar me={me} frame={frame} size={size === 'lg' ? 104 : 58} />}
+            : <FramedAvatar name={me.full_name} photoUrl={me.photo_url} frame={frame} size={size === 'lg' ? 104 : 58} />}
         </div>
 
         <div className="ach-card-text">

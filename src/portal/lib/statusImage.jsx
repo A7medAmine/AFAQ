@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { PxCrown, PxFlag, PxShield, PxSparkles, PxStar, PxTrophy, PxZap } from './pixelIcons'
 import { frameArt, PHOTO_POINTS, TROPHY, VIEW } from '../PixelFrames'
+import monthlyCardPlate from '../monthly-hero-card.svg'
 import { loadFonts, loadImage, toBlob } from './idCard'
 
 /**
@@ -10,7 +11,7 @@ import { loadFonts, loadImage, toBlob } from './idCard'
  *  - "status" follows the Open Week slide: white grid paper, a halftone AFAQ
  *    mark, a huge blue block-letter title with navy and sky depth, a blue
  *    box, short bold lines and a circuit trace that doubles as the XP bar;
- *  - "motm" (member of the month) follows the President badge: navy grid,
+ *  - "motm" (Hero of the Month) follows the President badge: navy grid,
  *    faint line doodles, circuit traces, a stacked-shadow pixel title and a
  *    blue band along the bottom.
  *
@@ -189,7 +190,7 @@ function kicker(ctx, text, x, y, size, ink, square, align = 'left') {
 /** A filled box with a navy step and a sky step, pixel text inside. */
 function blueBox(ctx, text, x, y, size, { fill = BLUE, ink = '#FFFFFF', align = 'left', padX = 0.45, near = NAVY, far = SKY } = {}) {
   font(ctx, size)
-  spacing(ctx, size * 0.02)
+  spacing(ctx, isArabic(text) ? 0 : size * 0.02)
   const w = ctx.measureText(text).width + size * padX * 2
   const h = size * 1.35
   const left = align === 'right' ? x - w : align === 'center' ? x - w / 2 : x
@@ -738,17 +739,46 @@ function drawStatus(ctx, { w, h }, L, data, labels, assets, size) {
   ctx.direction = dir
 }
 
-// ---------- Member of the month (navy, badge style) ----------
+// ---------- Hero of the Month (navy, badge style) ----------
 
 const MOTM = {
   story: {
-    M: 72, header: 72, logo: 84, trophy: [196, 9], title: [622, 140, 2], month: 722, monthSize: 40,
-    card: [570, 800], box: 1658, boxSize: 38, band: 1790,
+    M: 72, header: 72, logo: 84, trophy: [186, 7], title: [445, 136, 2],
+    card: [685, 610], box: 1650, boxSize: 38, band: 1790,
   },
   post: {
-    M: 64, header: 52, logo: 66, trophy: [148, 6], title: [318, 100, 1], month: 388, monthSize: 30,
-    card: [400, 452], box: 1084, boxSize: 30, band: 1226,
+    M: 64, header: 52, logo: 66, trophy: [139, 5], title: [275, 100, 1],
+    card: [510, 355], box: 1122, boxSize: 30, band: 1226,
   },
+}
+
+/** Same 200 × 280 laurel plate, portrait and dated ribbon as the live MonthlyHeroCard. */
+function drawMonthlyCard(ctx, cx, top, width, data, labels, assets) {
+  ctx.save()
+  ctx.translate(cx - width / 2, top)
+  ctx.scale(width / 200, width / 200)
+  ctx.fillStyle = SKY
+  ctx.fillRect(6, 6, 200, 280)
+  ctx.fillStyle = BLUE
+  ctx.fillRect(3, 3, 200, 280)
+  ctx.drawImage(assets.plate, 0, 0, 200, 280)
+  avatar(ctx, assets, data, 64, 65, 72)
+
+  ctx.textAlign = 'center'
+  const line = (text, y, color, size, min, family = PIXEL, weight = 400) => {
+    fit(ctx, text, 172, size, min, family, weight)
+    const { actualBoundingBoxAscent, actualBoundingBoxDescent } = ctx.measureText(text)
+    ctx.fillStyle = color
+    ctx.fillText(text, 100, y + (actualBoundingBoxAscent - actualBoundingBoxDescent) / 2, 172)
+  }
+  line('AFAQ', 11, '#FFFFFF', 11, 11)
+  const dir = ctx.direction
+  ctx.direction = isArabic(data.name) ? 'rtl' : 'ltr'
+  line(data.name, 199, '#FFFFFF', 22, 12, SANS, 700)
+  ctx.direction = dir
+  line(labels.motmTitle, 224, LIGHT, 12, 9)
+  line(labels.month, 260, '#FFFFFF', 13, 10, SANS, 700)
+  ctx.restore()
 }
 
 function drawMotm(ctx, { w, h }, L, data, labels, assets) {
@@ -772,12 +802,12 @@ function drawMotm(ctx, { w, h }, L, data, labels, assets) {
   lockup(ctx, assets.mark, M, L.header, L.logo, '#FFFFFF', LIGHT, true)
   ctx.direction = dir
 
-  // Pixel trophy, then the title with stacked shadows, then the month.
+  // Centre the translated headline between the trophy and the card in either format.
   const [trophyY, px] = L.trophy
   sprite(ctx, TROPHY, cx - (15 * px) / 2 + px, trophyY + px, px, { n: BLUE, h: BLUE, y: BLUE, d: BLUE })
   sprite(ctx, TROPHY, cx - (15 * px) / 2, trophyY, px, { n: NAVY, h: '#FFF1B8', y: GOLD, d: '#C98A00' })
 
-  const [titleY, titleMax, maxLines] = L.title
+  const [titleCenter, titleMax, maxLines] = L.title
   const title = caps(labels.motmTitle)
   let size = titleMax
   let lines = [title]
@@ -787,28 +817,17 @@ function drawMotm(ctx, { w, h }, L, data, labels, assets) {
     if (lines.every(l => ctx.measureText(l).width <= w - M * 2)) break
   }
   const lineH = size * 1.02
-  const first = titleY - (lines.length - 1) * lineH
+  const asc = ctx.measureText(lines[0]).actualBoundingBoxAscent
+  const desc = ctx.measureText(lines[lines.length - 1]).actualBoundingBoxDescent
+  const first = titleCenter + (asc - desc - (lines.length - 1) * lineH) / 2
   const d = Math.max(3, Math.round(size * 0.035))
-  lines.forEach((line, i) => shadowText(ctx, line, cx, first + i * lineH, size, '#FFFFFF',
-    [[d, BLUE], [d * 2, BLUE], [d * 3, SKY], [d * 4, SKY]]))
-
-  font(ctx, L.monthSize)
-  spacing(ctx, L.monthSize * 0.12)
-  const month = caps(labels.month)
-  const mw = ctx.measureText(month).width
-  ctx.fillStyle = SKY
-  ctx.textAlign = 'center'
-  ctx.fillText(month, cx, L.month)
-  spacing(ctx, 0)
-  const sq = L.monthSize * 0.4
-  ctx.fillStyle = GOLD
-  ctx.fillRect(cx - mw / 2 - sq * 2.4, L.month - L.monthSize * 0.62, sq, sq)
-  ctx.fillRect(cx + mw / 2 + sq * 1.4, L.month - L.monthSize * 0.62, sq, sq)
+  const shadows = isArabic(title) ? [[d, BLUE], [d * 2, SKY]] : [[d, BLUE], [d * 2, BLUE], [d * 3, SKY], [d * 4, SKY]]
+  lines.forEach((line, i) => shadowText(ctx, line, cx, first + i * lineH, size, '#FFFFFF', shadows))
 
   const [cw, top] = L.card
-  heroCard(ctx, cx, top, cw, 0.04, data, labels, assets, [[12, BLUE], [24, SKY]])
+  drawMonthlyCard(ctx, cx, top, cw, data, labels, assets)
 
-  blueBox(ctx, caps(labels.pointsLine), cx, L.box, L.boxSize, { align: 'center', fill: GOLD, ink: NAVY, near: BLUE, far: SKY })
+  blueBox(ctx, caps(labels.motmLine), cx, L.box, L.boxSize, { align: 'center', fill: GOLD, ink: NAVY, near: BLUE, far: SKY })
 
   // Blue band along the bottom: "■ AFAQ SCIENTIFIC CLUB ■", then the site.
   ctx.direction = 'ltr'
@@ -846,20 +865,22 @@ export async function renderStatusImage({ edition = 'status', format = 'story', 
   const dims = FORMATS[size]
   const motm = edition === 'motm'
   const L = (motm ? MOTM : STATUS)[size]
-  const art = frameArt(data.frame)
+  const art = frameArt(motm ? 'motm' : data.frame)
   const photoSize = L.card[0] * (104 / 288)
   const artSize = Math.round(photoSize * 1.8 * 2)
   const theme = CARD_THEMES[data.card] || CARD_THEMES.rookie
   await loadFonts()
-  const [photo, mark, back, front, emblemImg, ...doodles] = await Promise.all([
+  const [photo, mark, back, front, emblemImg, plate, ...doodles] = await Promise.all([
     loadImage(data.photo_url),
     loadImage('/brand/logo/afaq-mark-black.png'),
     art?.back ? svgImage(art.back, artSize) : null,
     art?.front ? svgImage(art.front, artSize) : null,
     emblem ? iconImage(emblem, 96, theme.ink || '#FFFFFF', 2.2) : null,
+    motm ? loadImage(monthlyCardPlate) : null,
     ...(motm ? [PxStar, PxCrown, PxTrophy, PxFlag, PxShield, PxZap, PxSparkles].map(I => iconImage(I, 96, SKY, 1.6)) : []),
   ])
-  const assets = { photo, mark, back, front, emblem: emblemImg, doodles }
+  if (motm && !plate) throw new Error('Monthly hero card artwork could not be loaded')
+  const assets = { photo, mark, back, front, emblem: emblemImg, plate, doodles }
 
   const c = document.createElement('canvas')
   c.width = dims.w

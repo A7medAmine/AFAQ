@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="800" height="1120" viewBox="0 0 200 280" shape-rendering="crispEdges">
+  <defs>
+    <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 0h10M0 0v10" fill="none" stroke="#5CBCF9" stroke-opacity=".48"/>
+    </pattern>
+    <g id="laurel">
+      <path d="M22 83v22h4v15h6v12h8v10h10v8h12v6h14v4h12" fill="none" stroke="#233DFF" stroke-width="2"/>
+      <path fill="#233DFF" d="M18 74h4v5h3v13h-4v-5h-3z M12 96h5v4h5v8h-5v-4h-5z M27 96h4v9h-3v5h-4v-9h3z M16 114h6v4h6v7h-6v-4h-6z M33 110h4v10h-3v6h-4v-12h3z M23 132h9v3h8v6h-9v-3h-8z M44 123h5v9h-3v8h-4v-13h2z M35 147h10v3h9v5H42v-3h-7z M55 135h5v7h4v9h-5v-6h-4z M61 158h16v4H61z"/>
+      <path fill="#5CBCF9" d="M18 74h3v7h-3z M12 96h4v4h-4z M33 110h4v5h-4z M23 132h6v3h-6z M55 135h4v5h-4z"/>
+    </g>
+    <path id="pin" d="M0 0h9v2H2v7H0z" fill="#233DFF"/>
+  </defs>
+  <path fill="#050A30" d="M0 0h200v280H0z"/>
+  <path fill="#CAE8FF" d="M3 23h194v151H3z"/>
+  <path fill="url(#grid)" d="M3 23h194v151H3z"/>
+  <use xlink:href="#pin" x="8" y="28"/>
+  <use xlink:href="#pin" transform="translate(192 28) scale(-1 1)"/>
+  <use xlink:href="#laurel"/>
+  <use xlink:href="#laurel" transform="translate(200) scale(-1 1)"/>
+  <path fill="#233DFF" d="M3 172h194v3H3z M86 159h8v2h-8z M106 159h8v2h-8z"/>
+  <path fill="#FFC531" d="M98 154h4v4h4v4h-4v4h-4v-4h-4v-4h4z"/>
+  <path fill="#5CBCF9" d="M8 10h55v2H8z M137 10h55v2h-55z M3 242h194v2H3z"/>
+  <path fill="#233DFF" d="M3 244h194v33H3z"/>
+  <path fill="#FFC531" d="M10 258h4v4h-4z M186 258h4v4h-4z"/>
+</svg>

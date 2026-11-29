@@ -160,20 +160,6 @@ const CROWN = [
   'nnnnnnnnnnnnnnn',
 ]
 
-const STAR = [
-  '.....n.....',
-  '....nyn....',
-  '....nyn....',
-  'nnnnyhynnnn',
-  'nyyyyhyyyyn',
-  '.nyyyyyyyn.',
-  '..nyyyyyn..',
-  '..nyyyyyn..',
-  '.nyyn.nyyn.',
-  '.nyn...nyn.',
-  '.nn.....nn.',
-]
-
 export const TROPHY = [
   '..nnnnnnnnnnn..',
   'nnnhyyyyyyydnnn',
@@ -374,7 +360,7 @@ const ART = {
     ),
   },
 
-  // Member of the month: not a pickable frame, it is drawn on the share image.
+  // Monthly hero award: shared by the public portrait, portal header and poster.
   motm: {
     back: <><Drop t={3} fill={S} by={2} /><Drop t={3} fill={B} by={1} /></>,
     front: (
@@ -384,7 +370,7 @@ const ART = {
         <Band to={0.8} fill="#C98A00" />
         <rect x={-1.5} y={3} width={1} height={10} fill="#FFF1B8" />
         <rect x={3} y={-1.5} width={4} height={1} fill="#FFF1B8" />
-        <Sprite rows={STAR} x={6.7} y={-8.6} px={0.6} />
+        <Sprite rows={CROWN} x={4.4} y={-8} px={0.75} />
         <Sprite rows={TROPHY} x={5.5} y={16.6} px={0.6} />
         <Twinkle x={-7} y={-6} color={GOLD} px={0.6} />
         <Twinkle x={24} y={-3} delay="0.6s" color={W} px={0.6} />

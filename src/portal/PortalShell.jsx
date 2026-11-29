@@ -5,7 +5,7 @@ import SEO from '../components/SEO'
 import { displayName, usePortal } from './lib/portal'
 import PasswordForm from './PasswordForm'
 import CopyCode from './CopyCode'
-import { FramedAvatar } from './Collectibles'
+import FramedAvatar from './FramedAvatar'
 import { resolveLook, useLook, useProgress } from './lib/achievements'
 import './portal.css'
 
@@ -53,15 +53,15 @@ function ForcedPasswordChange() {
   )
 }
 
-/** The member's photo in the frame they picked; opens their achievements. */
-function HeaderAvatar({ me }) {
+/** The award temporarily decorates the portrait without changing the saved frame. */
+function HeaderAvatar({ me, heroMonth }) {
   const { t } = useTranslation('portal')
   const progress = useProgress(me)
   const look = useLook(me.id)
   const { frame } = resolveLook(look, progress)
   return (
     <Link to="/portal/achievements" className="shrink-0 m-4" aria-label={t('tabs.achievements')}>
-      <FramedAvatar me={me} frame={frame.key} size={60} />
+      <FramedAvatar name={me.full_name} photoUrl={me.photo_url} frame={heroMonth ? 'motm' : frame.key} size={60} />
     </Link>
   )
 }
@@ -69,13 +69,12 @@ function HeaderAvatar({ me }) {
 /** Signed-in frame for every portal screen: greeting, tabs, sign out. */
 export default function PortalShell() {
   const { t } = useTranslation('portal')
-  const { me, signOut } = usePortal()
+  const { me, heroMonth, signOut } = usePortal()
   const { pathname } = useLocation()
 
   if (me === undefined) return <PortalLoading />
   if (!me) return <Navigate to="/portal/login" replace state={{ from: pathname }} />
   if (me.must_change_password) return <ForcedPasswordChange />
-
 
   return (
     <div className="portal-page">
@@ -83,7 +82,7 @@ export default function PortalShell() {
       <div className="max-w-5xl mx-auto px-4 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
           <div className="min-w-0 flex items-center gap-4">
-            <HeaderAvatar me={me} />
+            <HeaderAvatar me={me} heroMonth={heroMonth} />
             <div className="min-w-0">
               <div className="eyebrow mb-2">{t('title')}</div>
               <h1 className="text-2xl md:text-3xl font-bold truncate">{t('hello', { name: displayName(me) })}</h1>

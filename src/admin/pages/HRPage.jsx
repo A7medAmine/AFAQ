@@ -14,6 +14,7 @@ import Modal from '../components/ui/Modal'
 import { SkeletonPanel } from '../components/ui/Skeleton'
 import { CheckField } from '../components/ui/Field'
 import DepartmentsModal from '../components/needs/DepartmentsModal'
+import MonthlyHeroesPanel from '../components/hr/MonthlyHeroesPanel'
 
 /**
  * The HR department's home: the club's departments, who heads each one, which
@@ -80,8 +81,6 @@ export default function HRPage() {
     load()
   }
 
-  if (state.error) return <Panel><ErrorState message={state.error} onRetry={load} /></Panel>
-
   return (
     <div>
       <PageHeader
@@ -91,12 +90,14 @@ export default function HRPage() {
         actions={<Button icon={Pencil} onClick={() => setEditing(true)}>Add or rename departments</Button>}
       />
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
+      <MonthlyHeroesPanel />
+
+      {state.error ? <Panel><ErrorState message={state.error} onRetry={load} /></Panel> : <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5">
         <Stat label="Members" value={members.length} />
         <Stat label="Active" value={active} />
         <Stat label="Departments" value={departments.length} />
         <Stat label="In no department" value={unplaced} to={unplaced ? '/admin/members?department=none' : null} />
-      </div>
+      </div>}
 
       <div className="grid lg:grid-cols-[1fr_280px] gap-5 items-start">
         <div className="space-y-3">

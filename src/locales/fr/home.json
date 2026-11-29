@@ -30,6 +30,10 @@
     "nameMeaning": "signifie « horizons »",
     "imageAlt": "Club scientifique AFAQ"
   },
+  "monthlyHeroes": {
+    "title_one": "Découvrez notre héros du mois",
+    "title_other": "Découvrez nos héros du mois"
+  },
   "activities": {
     "title": "Nos Activités",
     "sub": "De l'electronique au logiciel, nous couvrons tout le spectre de la technologie moderne.",

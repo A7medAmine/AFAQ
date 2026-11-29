@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { useTranslation } from 'react-i18next'
 import QRCode from 'qrcode'
 import {
-  ArrowRight, CalendarDays, Clock, Lightbulb, MapPin, MessageSquareText, Printer, ScanLine,
+  ArrowRight, CalendarDays, Clock, Lightbulb, MapPin, MessageSquareText, ScanLine,
 } from 'lucide-react'
 import SEO, { SITE_URL } from '../components/SEO'
 import { ProblemIcon, STUDENT_VOICE_PATH, eventEnd, loadStudentVoice, localized } from '../lib/campusVoice'
@@ -80,33 +79,6 @@ function ProblemCard({ problem, index, t, lang }) {
   )
 }
 
-/**
- * One A5-ish frame per problem for the table. Rendered straight into <body>
- * and shown only when printing, while the app itself is hidden.
- */
-function PrintFrames({ problems, t, lang }) {
-  const live = problems.filter(p => p.poll_slug)
-  return createPortal(
-    <div className="cv-print">
-      {live.map((p, i) => (
-        <section key={p.id} className="cv-frame">
-          <div className="cv-frame-top">
-            <img src="/images/logo/logo_trnsp_black.webp" alt="" />
-            <span>AFAQ · {t('title')}</span>
-          </div>
-          <div className="cv-frame-num">{String(i + 1).padStart(2, '0')}</div>
-          <h2>{localized(p, 'title', lang)}</h2>
-          <p>{localized(p, 'description', lang)}</p>
-          <div className="cv-frame-qr"><QrCanvas value={pollUrl(p.poll_slug)} size={260} /></div>
-          <strong>{t('frame.scan')}</strong>
-          <small>{pollUrl(p.poll_slug).replace(/^https?:\/\//, '')}</small>
-        </section>
-      ))}
-    </div>,
-    document.body,
-  )
-}
-
 export default function CampusVoice() {
   const { t, i18n } = useTranslation('campus')
   const lang = i18n.language?.slice(0, 2) || 'en'
@@ -123,7 +95,6 @@ export default function CampusVoice() {
   const { settings, problems } = data
   const end = eventEnd(settings)
   const isPast = end ? Date.now() > end.getTime() : false
-  const anyLive = problems.some(p => p.poll_slug)
   const date = settings?.event_date
     ? new Date(`${settings.event_date}T00:00:00`).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })
     : null
@@ -196,13 +167,6 @@ export default function CampusVoice() {
               <h2 className="text-2xl md:text-3xl font-bold mb-1">{t('problemsTitle')}</h2>
               <p className="text-sm" style={{ color: 'var(--color-text-muted)' }}>{t('problemsSub')}</p>
             </div>
-            {anyLive && (
-              <button type="button" onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[100px] text-sm font-semibold transition-opacity hover:opacity-80"
-                style={{ border: '2px solid var(--color-accent)', color: 'var(--color-accent)' }}>
-                <Printer size={15} /> {t('print')}
-              </button>
-            )}
           </div>
           {data.loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -223,7 +187,6 @@ export default function CampusVoice() {
         </div>
       </section>
 
-      {anyLive && <PrintFrames problems={problems} t={t} lang={lang} />}
     </>
   )
 }

@@ -391,7 +391,7 @@ for (const [index, item] of items.entries()) {
       await tx`update campus_problems set poll_id = ${pollId} where id = ${existing[0].id}`
       console.log(`Updated problem: ${item.title.en} (#${existing[0].id})`)
     } else {
-      const sortOrder = 6 + index
+      const sortOrder = 1 + index
       await tx`
         insert into campus_problems
           (title_en, title_fr, title_ar, description_en, description_fr, description_ar, icon, poll_id, is_active, sort_order)

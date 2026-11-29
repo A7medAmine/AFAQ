@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { BADGE_ICONS, EMBLEMS, PxLock, PxTrophy } from '../lib/pixelIcons'
+import { BADGE_ICONS, EMBLEMS, PxLock } from '../lib/pixelIcons'
 import { usePortal } from '../lib/portal'
 import {
-  BADGES, CARDS, FRAMES, TIERS, badgeState, isUnlocked, monthLabel, resolveLook, saveLook, unlockedKeys, useLook,
-  useMemberOfMonth, useProgress,
+  BADGES, CARDS, FRAMES, TIERS, badgeState, isUnlocked, resolveLook, saveLook, unlockedKeys, useLook, useProgress,
 } from '../lib/achievements'
-import { FramedAvatar, PlayerCard } from '../Collectibles'
+import { MonthlyHeroCard, PlayerCard } from '../Collectibles'
+import FramedAvatar from '../FramedAvatar'
 import ShareStatus from '../ShareStatus'
 
 const METALS = ['bronze', 'silver', 'gold']
@@ -61,8 +61,8 @@ function Badge({ badge, stats }) {
 }
 
 export default function PortalAchievements() {
-  const { t, i18n } = useTranslation('portal')
-  const { me } = usePortal()
+  const { t } = useTranslation('portal')
+  const { me, heroMonth } = usePortal()
   const progress = useProgress(me, { fresh: true })
   const look = useLook(me.id)
   const lockText = useLockText()
@@ -87,25 +87,21 @@ export default function PortalAchievements() {
   const TierIcon = EMBLEMS[tier.key]
   const badgesDone = BADGES.filter(b => badgeState(b, stats).done > 0).length
   const badgeCount = useMemo(() => ({ done: badgesDone, total: BADGES.length }), [badgesDone])
-  const motm = useMemberOfMonth(me.id)
   const collected = CARDS.filter(c => isUnlocked(c, progress)).length + FRAMES.filter(f => isUnlocked(f, progress)).length
 
   return (
     <div className="space-y-6">
       <div className="ach-hero">
         <div className="ach-hero-card">
-          <PlayerCard me={me} card={card} frame={frame.key} progress={progress} />
+          {heroMonth
+            ? <MonthlyHeroCard me={me} month={heroMonth} />
+            : <PlayerCard me={me} card={card} frame={frame.key} progress={progress} />}
         </div>
 
         <div className="min-w-0">
           <span className={`ach-chip ach-c-${tier.rarity} mb-2`}>
             <TierIcon size={12} /> {t(`achievements.rarity.${tier.rarity}`)}
           </span>
-          {motm && (
-            <p className="mb-3">
-              <span className="ach-motm-chip"><PxTrophy size={12} /> {t('achievements.share.motmChip', { month: monthLabel(motm.month, i18n.language) })}</span>
-            </p>
-          )}
           <p className="ach-tier-name">{t(`achievements.tiers.${tier.key}`)}</p>
           <p className="text-sm portal-muted mt-1 mb-5">{t(`achievements.tierLines.${tier.key}`)}</p>
 
@@ -149,13 +145,13 @@ export default function PortalAchievements() {
             <span><b>{collected}/{CARDS.length + FRAMES.length}</b> {t('achievements.tallyItems')}</span>
           </p>
           <div className="ach-hero-share">
-            <ShareStatus me={me} progress={progress} card={card.key} frame={frame.key} badgeCount={badgeCount} motm={motm} />
+            <ShareStatus key={me.id} me={me} progress={progress} card={card.key} frame={frame.key} badgeCount={badgeCount} heroMonth={heroMonth} />
           </div>
           <p className="text-xs portal-muted mt-4">{t('achievements.xpNote')}</p>
         </div>
       </div>
 
-      <Section title={t('achievements.cards')} note={t('achievements.cardsNote')}>
+      <Section title={t('achievements.cards')} note={t(heroMonth ? 'achievements.heroCardsNote' : 'achievements.cardsNote')}>
         <div className="ach-grid-cards">
           {CARDS.map(item => {
             const open = isUnlocked(item, progress)
@@ -182,7 +178,7 @@ export default function PortalAchievements() {
         </div>
       </Section>
 
-      <Section title={t('achievements.frames')} note={t('achievements.framesNote')}>
+      <Section title={t('achievements.frames')} note={t(heroMonth ? 'achievements.heroFramesNote' : 'achievements.framesNote')}>
         <div className="ach-grid-frames">
           {FRAMES.map(item => {
             const open = isUnlocked(item, progress)
@@ -200,7 +196,7 @@ export default function PortalAchievements() {
                 {fresh.has(`frame:${item.key}`) && !active && (
                   <span className="ach-pick-flag"><span className="ach-chip ach-chip-new">{t('achievements.new')}</span></span>
                 )}
-                <FramedAvatar me={me} frame={item.key} size={56} />
+                <FramedAvatar name={me.full_name} photoUrl={me.photo_url} frame={item.key} size={56} />
                 <span className="text-sm font-semibold mt-1">{t(`achievements.frameNames.${item.key}`)}</span>
                 {open
                   ? <span className={`ach-chip ach-c-${item.rarity}`}>{active ? t('achievements.equipped') : t(`achievements.rarity.${item.rarity}`)}</span>

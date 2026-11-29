@@ -237,32 +237,3 @@ export const unlockedKeys = progress => [
   ...CARDS.filter(c => isUnlocked(c, progress)).map(c => `card:${c.key}`),
   ...FRAMES.filter(f => isUnlocked(f, progress)).map(f => `frame:${f.key}`),
 ]
-
-// ---------- Member of the month ----------
-
-let motm = null
-
-/**
- * { month: 'YYYY-MM', points } when the signed-in member was last month's
- * member of the month, otherwise null. Asked once per member and page load.
- */
-export function useMemberOfMonth(memberId) {
-  const [value, setValue] = useState(null)
-  useEffect(() => {
-    let live = true
-    if (!motm || motm.memberId !== memberId) {
-      motm = { memberId, promise: portalRpc('portal_member_of_month').then(({ data }) => data || null) }
-    }
-    motm.promise.then(data => { if (live) setValue(data) })
-    return () => { live = false }
-  }, [memberId])
-  return value
-}
-
-/** "October 2026" in the reader's language, from 'YYYY-MM'. */
-export function monthLabel(month, lang) {
-  if (!month) return ''
-  const locale = { ar: 'ar-DZ', fr: 'fr-FR' }[lang] || 'en-GB'
-  return new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' })
-    .format(new Date(`${month}-15T00:00:00Z`))
-}

@@ -57,6 +57,13 @@
   font-size: larger;
 }
 
+@font-face {
+  font-family: 'Thmanyah Sans';
+  src: url('/brand/fonts/thmanyahsans-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
 .font-ko-black {
   font-family: "Minecraft", system-ui, sans-serif;
 }

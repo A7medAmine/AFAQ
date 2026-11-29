@@ -81,7 +81,7 @@ export const PERMISSION_OPTIONS = [
   { value: 'events.registrations.manage', label: 'Registrations', description: 'Event sign-ups and badges' },
   { value: 'applications.review', label: 'Review queue', description: 'Review membership applications' },
   { value: 'membership.manage', label: 'Members', description: 'Applications, members, cards and review teams' },
-  { value: 'hr.manage', label: 'HR', description: 'Departments, their heads and the HR overview' },
+  { value: 'hr.manage', label: 'HR', description: 'Departments, their heads and Hero of the Month awards' },
   { value: 'points.manage', label: 'Points', description: 'Give, take away and reset member points' },
   { value: 'department.view', label: 'My department', description: 'Members and points of the departments they head' },
   { value: 'messages.view', label: 'Messages', description: 'Read contact messages' },

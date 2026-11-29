@@ -6,3 +6,5 @@ WHERE "title_en" IN (
   'Study spaces & library',
   'University restaurant'
 );
+
+UPDATE "campus_problems" SET "sort_order" = "id" - 5;
